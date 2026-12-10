@@ -20,7 +20,7 @@ include = [
 ]
 
 [workspace]
-members = []
+members = ["rust/vmnl-net"]
 resolver = "3"
 
 [workspace.package]

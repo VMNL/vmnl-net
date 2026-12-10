@@ -1,0 +1,23 @@
+[package]
+name = "vmnl-net"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Safe Rust buffers, clocks and application-driven timers for vmnl-net"
+license = { workspace = true }
+repository = { workspace = true }
+homepage = { workspace = true }
+documentation = "https://docs.rs/vmnl-net"
+keywords = ["networking", "buffers", "timers"]
+categories = ["network-programming", "data-structures"]
+readme = "README.md"
+
+[[bench]]
+name = "chunked_traversal"
+harness = false
+
+[dependencies]
+vmnl-net-sys = { version = "=0.3.0", path = "../.." }
+
+[lints]
+workspace = true
