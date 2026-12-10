@@ -1,4 +1,5 @@
 # Build trees
+/target/
 /[Bb]uild*/
 /out/
 cmake-build-*/

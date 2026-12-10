@@ -1,0 +1,86 @@
+[package]
+name = "vmnl-net-sys"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Raw bindings to the bundled vmnl-net C library"
+license = { workspace = true }
+repository = { workspace = true }
+homepage = { workspace = true }
+documentation = "https://docs.rs/vmnl-net-sys"
+keywords = ["networking", "ffi", "buffers", "timers"]
+categories = ["external-ffi-bindings", "network-programming"]
+links = "vmnl_net"
+build = "rust/vmnl-net-sys/build.rs"
+readme = "rust/vmnl-net-sys/README.md"
+autotests = false
+include = [
+    "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/CMakeLists.txt",
+    "/cmake/**", "/include/**", "/src/**", "/rust/vmnl-net-sys/**",
+]
+
+[workspace]
+members = []
+resolver = "3"
+
+[workspace.package]
+version = "0.3.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/VMNL/vmnl-net"
+homepage = "https://github.com/VMNL/vmnl-net"
+
+[lib]
+path = "rust/vmnl-net-sys/src/lib.rs"
+
+[[test]]
+name = "abi"
+path = "rust/vmnl-net-sys/tests/abi.rs"
+
+[[bin]]
+name = "generate-bindings"
+path = "rust/vmnl-net-sys/tools/generate_bindings.rs"
+required-features = ["generate-bindings"]
+
+[features]
+generate-bindings = ["dep:bindgen"]
+
+[dependencies]
+bindgen = { version = "=0.72.1", optional = true, default-features = false, features = ["runtime"] }
+
+[build-dependencies]
+cmake = "0.1.58"
+
+[lints]
+workspace = true
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+bare_urls = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "deny"
+missing_safety_doc = "deny"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+dbg_macro = "deny"
+cast_possible_truncation = "warn"
+cast_possible_wrap = "warn"
+cast_sign_loss = "warn"
+cast_precision_loss = "warn"
+cast_ptr_alignment = "warn"
+multiple_crate_versions = "allow"
+print_stdout = "warn"
+print_stderr = "warn"
