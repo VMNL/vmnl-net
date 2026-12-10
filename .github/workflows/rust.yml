@@ -1,0 +1,92 @@
+name: Rust
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, host: x86_64-unknown-linux-gnu, python_arch: x64 }
+          - { os: ubuntu-26.04-arm, host: aarch64-unknown-linux-gnu, python_arch: arm64 }
+          - { os: macos-26-intel, host: x86_64-apple-darwin, python_arch: x64 }
+          - { os: macos-latest, host: aarch64-apple-darwin, python_arch: arm64 }
+          - { os: windows-latest, host: x86_64-pc-windows-msvc, python_arch: x64 }
+          - { os: windows-11-arm, host: aarch64-pc-windows-msvc, python_arch: arm64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          architecture: ${{ matrix.python_arch }}
+      - name: Install Rust
+        shell: bash
+        run: |
+          rustup toolchain install 1.93.1-${{ matrix.host }} --profile minimal --component rustfmt --component clippy
+          rustup default 1.93.1-${{ matrix.host }}
+      - name: Install CMake
+        run: python -m pip install "cmake==3.31.10"
+      - name: Install libclang for explicit binding verification
+        run: python -m pip install "libclang==18.1.1"
+      - name: Locate libclang
+        shell: bash
+        run: python -c 'import clang.cindex, os; print("LIBCLANG_PATH=" + os.path.join(os.path.dirname(clang.cindex.__file__), "native"))' >> "$GITHUB_ENV"
+      - name: Build workspace targets
+        run: cargo build --workspace --all-targets --locked
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      - name: Documentation examples and compile-fail contracts
+        run: cargo test --workspace --doc --locked
+      - name: Documentation
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --all-features --no-deps --locked
+      - name: Check bindings against native public headers
+        run: cargo run -p vmnl-net-sys --features generate-bindings --bin generate-bindings --locked -- --check
+      - name: Unit tests
+        run: cargo test --workspace --lib --locked
+      - name: Native ABI tests
+        run: cargo test -p vmnl-net-sys --test abi --locked
+      - name: Public API tests
+        run: cargo test -p vmnl-net --test allocator --test buffers --test foundations --test timers --locked
+      - name: Verify isolated publication archives
+        run: python rust/tools/verify_packages.py
+      - name: Verify native source integrity
+        shell: bash
+        run: |
+          git diff --exit-code HEAD -- '*.c' '*.h' '*.cpp' '*.hpp'
+          test -z "$(git ls-files --others --exclude-standard -- '*.c' '*.h' '*.cpp' '*.hpp')"
+
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: rustup toolchain install 1.85.0 --profile minimal
+      - run: python -m pip install "cmake==3.31.10"
+      - run: cargo +1.85.0 test --workspace --locked
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    env:
+      CC: clang
+      CFLAGS: -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+      RUSTFLAGS: -C linker=clang -C link-arg=-fsanitize=address -C link-arg=-fsanitize=undefined
+      RUSTDOCFLAGS: -C linker=clang -C link-arg=-fsanitize=address -C link-arg=-fsanitize=undefined
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: rustup toolchain install 1.93.1 --profile minimal
+      - run: rustup default 1.93.1
+      - run: python -m pip install "cmake==3.31.10"
+      - run: cargo test --workspace --locked
