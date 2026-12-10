@@ -7,6 +7,7 @@ Everyone taking part in the project follows the [Code of Conduct](.github/CODE_O
 - [Build](docs/build.md): the requirements and the presets that build, test, measure and document the library
 - [Conventions](docs/conventions.md): the names, the files, the errors, the Doxygen comments and the rules clang-format does not check
 - [Testing](docs/testing.md): the tests and the benchmarks
+- [Rust integration](docs/rust.md): workspace conventions, binding generation and ordered checks
 
 ## Changes
 

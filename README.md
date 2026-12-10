@@ -276,6 +276,8 @@ Include the header of each module you use, such as `<vmnl/net/buffer.h>`, all de
 
 ## Technical Documentation
 
+The [Rust integration guide](docs/rust.md) covers the safe API, native bindings, build requirements and validation commands.
+
 The CI generates the API reference with Doxygen from the public headers and publishes it on [GitHub Pages](https://vmnl.github.io/vmnl-net/).
 
 ## Roadmap
