@@ -5,9 +5,12 @@
 #include <signal.h>
 #include <sys/time.h>
 
-static void ignore_signal(int signal_number)
+static volatile sig_atomic_t signaled;
+
+static void record_signal(int signal_number)
 {
     (void) signal_number;
+    signaled = 1;
 }
 
 CONNECTION_FIXTURE_I(vmnl_net_socket_stream_wait_for, types)
@@ -20,12 +23,13 @@ UTEST_I(vmnl_net_socket_stream_wait_for, keeps_waiting_after_signal, NTYPES)
     uint64_t elapsed;
     uint64_t start;
 
-    ASSERT_EQ(sigaction(SIGALRM, &(struct sigaction) {.sa_handler = ignore_signal}, &previous), 0);
+    signaled = 0;
+    ASSERT_EQ(sigaction(SIGALRM, &(struct sigaction) {.sa_handler = record_signal}, &previous), 0);
     ASSERT_EQ(setitimer(ITIMER_REAL, &(struct itimerval) {.it_value = {.tv_usec = 40000}}, NULL), 0);
     start = vmnl_net_clock_now();
     events = vmnl_net_socket_stream_wait_for(utest_fixture->server, VMNL_NET_SOCKET_READABLE, 50 * MILLISECOND, &error);
     elapsed = vmnl_net_clock_elapsed(start);
-    setitimer(ITIMER_REAL, &(struct itimerval) {0}, NULL);
+    ASSERT_EQ(signaled, 1);
     sigaction(SIGALRM, &previous, NULL);
     EXPECT_EQ(events, (VmnlNetSocketEvents) 0);
     EXPECT_EQ(error, VMNL_NET_ETIMEDOUT);
