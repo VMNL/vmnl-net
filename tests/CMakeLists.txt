@@ -163,6 +163,31 @@ if(NOT BUILD_SHARED_LIBS)
     )
 endif()
 
+if(NOT BUILD_SHARED_LIBS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(vmnl_net_tests
+      PRIVATE
+        faults/socket_system_faults.c
+        faults/socket/stream/socket_stream_create_tests.c
+        faults/socket/stream/socket_stream_local_address_tests.c
+        faults/socket/stream/socket_stream_set_no_delay_tests.c
+        faults/socket/stream/socket_stream_wait_for_tests.c
+        faults/socket/stream/socket_stream_send_tests.c
+        faults/socket/stream/socket_stream_shutdown_tests.c
+        faults/socket/listener/socket_listener_create_tests.c
+        faults/socket/listener/socket_listener_listen_tests.c
+    )
+    target_link_options(vmnl_net_tests
+      PRIVATE
+        LINKER:--wrap=setsockopt
+        LINKER:--wrap=getsockopt
+        LINKER:--wrap=getsockname
+        LINKER:--wrap=getpeername
+        LINKER:--wrap=listen
+        LINKER:--wrap=poll
+        LINKER:--wrap=shutdown
+        LINKER:--wrap=sendmsg
+    )
+endif()
 
 target_include_directories(vmnl_net_tests SYSTEM PRIVATE ${utest_SOURCE_DIR})
 target_include_directories(vmnl_net_tests PRIVATE ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/tests)
