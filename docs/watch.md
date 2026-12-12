@@ -249,7 +249,7 @@ Linux never restarts poll() after a signal handler, even with SA_RESTART, and fa
 
 - What it changes: Returning EINTR from a wait would happen on POSIX only, and on every handled signal, not only Ctrl-C
 - What I did: The wait goes on for the time left after a signal, as [decision 0020](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0020-waiting-on-one-socket.md) explains, and a POSIX test sends a SIGALRM in the middle of a wait
-- Revised on December 13, 2026: The SIGALRM of the test came after the wait on the macOS runners of GitHub, and once after the test restored the default handler, which ended the process. A test on Linux now makes poll() fail once with EINTR instead
+- Revised on December 13, 2026: The SIGALRM of the test came after the wait on the macOS runners of GitHub, and once after the test restored the default handler, which ended the process. The signal tests now run on Linux only, and a test on Linux also makes poll() fail once with EINTR
 
 ## Apple App Review Guidelines, rule 2.5.5
 
