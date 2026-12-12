@@ -9,7 +9,7 @@ They follow the [rules of VMNL](https://github.com/VMNL/vmnl-graphics/blob/main/
 | Element | Form | Example |
 | --- | --- | --- |
 | Function | `vmnl_net_<module>_<action>` | `vmnl_net_buffer_create` |
-| Static function | `vmnl_net_<module>_<type>_<action>`, like the others, so that two files never share a name | `vmnl_net_buffer_ring_prepare_after_wrap` |
+| Static function | `vmnl_net_<module>_<type>_<action>`, like the others, so that two files never share a name | `vmnl_net_buffer_chunked_count_views_to_prepare` |
 | Predicate | `vmnl_net_<module>_is_<state>` | `vmnl_net_buffer_is_empty` |
 | Conversion | `vmnl_net_<module>_as_<type>` | `vmnl_net_error_as_string` |
 
@@ -19,7 +19,9 @@ They follow the [rules of VMNL](https://github.com/VMNL/vmnl-graphics/blob/main/
 - the operations behind a public function in one folder per type or family: an operation shared by a whole family takes its name, like `src/buffer/contiguous/buffer_contiguous_clear.c`, and one shared by some types keeps the name of the type that defines it, the others pointing to it or calling it, like the dynamic buffer committing with `vmnl_net_buffer_flat_commit()`
 - private code in `src/<module>/<module>_internal.h`
 - the modules of a group, like the sockets, in a folder named after the group, their files keeping the full prefix: `include/vmnl/net/socket/datagram.h`, `src/socket/datagram/socket_datagram_bind.c`
-- an internal function whose body is one call, as a `static inline` in the internal header, like `vmnl_net_socket_system_send()`
+- an internal function whose body is one call or one expression, the same on every system, as a `static inline` in the internal header, like `vmnl_net_socket_system_set_broadcast()`, a local variable that only names a part of the expression still counting as one expression, like in `vmnl_net_buffer_chunked_free_space()`
+- any other internal function in its own file, even with one call when its body differs between systems, like `src/socket/system/posix/socket_system_close.c`
+- a longer `static inline` only when a benchmark shows the cost of the call
 - an internal module used by several others in its own folder, like `src/list/`
 - platform code in `posix/` or `win32/`
 
@@ -31,8 +33,8 @@ They follow the [rules of VMNL](https://github.com/VMNL/vmnl-graphics/blob/main/
 
 ## Not checked by the tools
 
-- no commented-out code, since Git keeps the old versions
-- a comment above the line it explains, and at its right only for the short state or result the line produces, like `// [alice, bob]`
+- no comment in the library sources but the markers of the tools, like `/* NOLINTNEXTLINE(...) */`, and a coverage exclusion with its reason, like `/* GCOVR_EXCL_BR_LINE: ... */`, only where no test can reach the line, as a fact the next developer needs goes in the documentation of the internal header
+- in the tests, the benchmarks and the examples, no commented-out code, since Git keeps the old versions, and a comment above the line it explains, at its right only for the short state or result the line produces, like `// [alice, bob]`
 - predicates stated in the positive: `vmnl_net_buffer_is_empty`, not `vmnl_net_buffer_is_not_empty`
 - a value of an argument that makes a function behave differently gets a named constant, unless the plain value reads naturally, like an `interval` of `0` for a one-shot timer
 

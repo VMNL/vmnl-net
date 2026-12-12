@@ -54,8 +54,8 @@ Made for:
 - One library for TCP, UDP, reliable UDP, HTTP and voice, with one allocator and one way to report errors
 - No background threads: the library only runs inside the calls of the application, so it takes no lock, has no data race, and a bug reproduces under a debugger
 - No buffer lent to a pending operation: each call returns at once and the library owns its buffers, so none can outlive the request that uses it, unlike completion-based APIs
-- Native polling with epoll, kqueue or WSAPoll, IPv4 and IPv6
-- A C ABI with opaque handles and fixed-size integers, easy to bind from Rust, C# or Python
+- IPv4 and IPv6, and native polling with epoll, kqueue or WSAPoll from 0.6
+- A C ABI with opaque handles, easy to bind from Rust, C# or Python
 
 Not made for:
 
@@ -63,6 +63,7 @@ Not made for:
 - Thousands of sockets on Windows: WSAPoll scans them all at each call
 - Games hosted by a player at home: hole punching is not in the roadmap, so the host must open a port on their router
 - The browser, mobile or consoles: Windows, macOS and Linux only
+- Windows before Windows 10 version 2004: its WSAPoll does not report a failed connection
 
 > [!NOTE]
 > The network only progresses inside the calls of the application.
@@ -170,6 +171,11 @@ With the shared library, the program must find it at run time.
 Copy `bin/vmnl_net.dll` next to the executable on Windows, or add `-Wl,-rpath,<prefix>/lib` on macOS and Linux.
 
 Include the header of each module you use, such as `<vmnl/net/buffer.h>`, all described in the [API reference](https://vmnl.github.io/vmnl-net/topics.html).
+
+[examples/example_socket_stream_basics.c](examples/example_socket_stream_basics.c) runs a server and a client on the host itself.
+It creates a context, listens, connects, accepts, sends `hello`, shuts down the client, receives `hello` until the end of the stream, then destroys the sockets.
+[examples/example_socket_stream_echo.c](examples/example_socket_stream_echo.c) is a server on port 4242 that sends the bytes of each client back through a buffer.
+[examples/example_socket_datagram_basics.c](examples/example_socket_datagram_basics.c) sends a datagram over UDP, and the other examples show one module each.
 
 ## Roadmap
 
