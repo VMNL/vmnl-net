@@ -41,3 +41,15 @@ A cut length with success everywhere was rejected, as the application could not 
 - A send or a receive takes at most `VMNL_NET_SOCKET_MAX_VIEWS` views, 1024, the IOV_MAX of Linux and macOS, and fails with `VMNL_NET_EMSGSIZE` above it. Windows took more views.
 - Views of more than INT_MAX bytes fail with `VMNL_NET_EINVAL`, which only macOS checked. The check adds the view sizes before each call.
 - A receive on an unbound socket fails with `VMNL_NET_EAGAIN`, as on POSIX, where Windows failed with WSAEINVAL.
+- A datagram holds up to `VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE` bytes, 65507, the UDP limit of IPv4, and fails with `VMNL_NET_EMSGSIZE` above, on IPv6 too. A dual-stack socket thus has one limit whatever the version of its peer, for 20 bytes less on IPv6. macOS sent a datagram of 65528 bytes over IPv6 and lost it, and its send buffer of 9216 bytes refused larger datagrams, so a datagram socket of macOS starts with a send buffer of 65536 bytes.
+
+**Completed on December 7, 2026**
+
+- A receive into views of 0 bytes fails with `VMNL_NET_EINVAL`, and leaves the datagram waiting. macOS lost an empty datagram with `EMSGSIZE`, while Linux and Windows gave 0 bytes with success. On a stream, 0 bytes with success means the end of the stream.
+
+**Revised on December 12, 2026**
+
+- More than `VMNL_NET_SOCKET_MAX_VIEWS` views fail with `VMNL_NET_EINVAL`, like no view, instead of `VMNL_NET_EMSGSIZE`.
+- The views go to the system without a check of their total size, so views of more than INT_MAX bytes get the answer of the system. The streams do not cap their sends either.
+- An IPv6 datagram holds up to 65527 bytes, as `VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE` only bounds the datagrams that pass whatever the version of the peer. macOS still loses a larger one without an error.
+- A receive into views of 0 bytes loses a datagram that holds bytes with `VMNL_NET_EMSGSIZE`, and an empty one too on macOS, instead of failing with `VMNL_NET_EINVAL`.

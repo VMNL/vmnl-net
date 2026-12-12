@@ -46,4 +46,10 @@ On November 25, 2026, no test could catch 16 of the 47 boundary mutants on macOS
 - The merge prefers a surviving mutant to an uncovered one, so code that only macOS runs still counts.
 - A mutant that no test can catch on Linux nor macOS goes into `tools/equivalent_mutants.json`, outside the sources, with its reason. An entry matches the file, the original code and the replacement, not the line, so it survives the edits around it.
 
+**Revised on December 12, 2026**
+
+- No `GCOVR_EXCL` region is left in `src/`, so the coverage counts every line and branch. The fault tests of `tests/faults` make the system calls fail through the `--wrap` option of the linker, on Linux with the static library only.
+- An equivalent mutant also matches a part of its source line, so its entry never covers another mutant of the file.
+- A test that counts the calls to `poll()` catches the mutants of the rounding in the wait, instead of accepting them.
+
 The sources are in the [research log](../watch.md).
