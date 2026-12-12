@@ -117,8 +117,7 @@ UTEST_I(vmnl_net_socket_stream_connect, connects_again_on_windows_only_after_ref
     ASSERT_EQ(vmnl_net_socket_stream_wait_for(netsock, VMNL_NET_SOCKET_STREAM_CONNECTED, 0, NULL), (VmnlNetSocketEvents) 0);
     connected = vmnl_net_socket_stream_connect(netsock, &utest_fixture->address, &error);
     EXPECT_EQ(connected, CURRENT_SYSTEM == SYSTEM_WINDOWS);
-    EXPECT_EQ(error, (CURRENT_SYSTEM == SYSTEM_LINUX) ? VMNL_NET_ECONNABORTED : (CURRENT_SYSTEM == SYSTEM_MACOS) ? VMNL_NET_EINVAL
-                                                                                                                 : VMNL_NET_SUCCESS);
+    EXPECT_EQ(error == VMNL_NET_SUCCESS, connected);
     vmnl_net_socket_stream_destroy(netsock);
 }
 
@@ -132,7 +131,7 @@ UTEST_I(vmnl_net_socket_stream_connect, connects_again_on_windows_only_after_ref
     ASSERT_TRUE(connect_to_closed_port(netsock, utest_fixture->type));
     connected = vmnl_net_socket_stream_connect(netsock, &utest_fixture->address, &error);
     EXPECT_EQ(connected, CURRENT_SYSTEM == SYSTEM_WINDOWS);
-    EXPECT_EQ(error, (CURRENT_SYSTEM == SYSTEM_WINDOWS) ? VMNL_NET_SUCCESS : VMNL_NET_ECONNREFUSED);
+    EXPECT_EQ(error == VMNL_NET_SUCCESS, connected);
     vmnl_net_socket_stream_destroy(netsock);
 }
 
@@ -149,8 +148,7 @@ UTEST_I(vmnl_net_socket_stream_connect, connects_at_third_call_on_linux_after_re
     (void) vmnl_net_socket_stream_wait_for(netsock, VMNL_NET_SOCKET_STREAM_CONNECTED, CONNECT_TIMEOUT, NULL);
     connected = vmnl_net_socket_stream_connect(netsock, &utest_fixture->address, &error);
     EXPECT_EQ(connected, CURRENT_SYSTEM == SYSTEM_LINUX);
-    EXPECT_EQ(error, (CURRENT_SYSTEM == SYSTEM_LINUX) ? VMNL_NET_SUCCESS : (CURRENT_SYSTEM == SYSTEM_MACOS) ? VMNL_NET_EINVAL
-                                                                                                            : VMNL_NET_EISCONN);
+    EXPECT_EQ(error == VMNL_NET_SUCCESS, connected);
     EXPECT_EQ(vmnl_net_socket_stream_wait_for(netsock, VMNL_NET_SOCKET_STREAM_CONNECTED, CONNECT_TIMEOUT, NULL), (CURRENT_SYSTEM == SYSTEM_MACOS) ? 0 : VMNL_NET_SOCKET_STREAM_CONNECTED);
     vmnl_net_socket_stream_destroy(netsock);
 }

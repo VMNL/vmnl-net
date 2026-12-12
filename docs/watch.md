@@ -103,6 +103,7 @@ The three docs say that connecting a datagram socket to a broadcast address with
 - What it changes: The same program could broadcast on Windows and fail on Linux, and a send to an address on a connected socket worked on two systems out of three
 - What I did: The wrapper refuses 255.255.255.255, mapped or not, without the option, and an address on a connected socket, on every system, as decisions [0017](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0017-system-socket.md) and [0018](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0018-sends-and-receives.md) explain. Linux also refused the directed broadcast address 172.17.255.255 of a Docker network, at the connection and at the send, which the wrapper leaves to the system
 - Revised on December 12, 2026: The wrapper no longer refuses 255.255.255.255 without the option, so a connect or a send to it gets the answer of the system, as [decision 0024](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0024-behaviours-across-systems.md) explains. It still refuses an address on a connected socket
+- Revised on December 13, 2026: The macOS runners of GitHub refused every broadcast with EHOSTUNREACH, or EPIPE once connected, so the tests check only that the send fails, as [decision 0027](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0027-tests-of-answers-that-change.md) explains
 
 ## Stream sockets on Linux, macOS and Windows
 
@@ -132,6 +133,7 @@ A shutdown during a connection abandoned the connection on Linux, made the next 
 
 - What it changes: A loop that waits or connects again behaved differently on each system
 - What I did: A shutdown fails with ENOTCONN on a socket neither accepted nor seen connected, a connect on a socket seen connected fails with EISCONN on POSIX, a wait whose timeout expires gives EAGAIN, and the other cases stay documented, as [decision 0022](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0022-stream-sockets.md) records
+- Revised on December 13, 2026: macOS 26.7.3 gave EISCONN to a new connect after a refused connection, so the tests check only that it fails, as [decision 0027](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0027-tests-of-answers-that-change.md) explains
 
 ## Listening sockets on Linux, macOS and Windows
 
@@ -175,6 +177,20 @@ A test connected TCP sockets to a closed port of 127.0.0.1, with a local port ch
 
 - What it changes: A client that retries a connection to a local server not yet started can end up connected to itself, and receive its own bytes
 - What I did: The header of the stream sockets states the case and that a listening port outside the range of ports that the system picks avoids it, as [decision 0024](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0024-behaviours-across-systems.md) keeps rare conditions of the system documented
+
+## Answers of macOS 26.7.3 on the runners of GitHub
+
+> December 13, 2026
+
+- Status: Tested
+- Source: a probe of raw system calls on the runners `macos-26` and `macos-26-intel`, compared with a local Mac on macOS 26.5.1, and three runs of the tests that failed
+
+#### Subject
+
+Seven tests failed on the macOS runners only. After a refused connection, a new connect gave EISCONN on macOS 26.7.3, whether a call read the error or not, where macOS 26.5.1 gave ECONNREFUSED then EINVAL. A broadcast to 255.255.255.255 failed with EHOSTUNREACH even with SO_BROADCAST, and a send on a socket connected to it failed with EPIPE, where a local Mac gave EACCES without the option. A wait for the connection on a socket whose send buffer was full saw room come back in 3 runs of 3 on arm64 over IPv6, and in 3 runs of 6 on x86-64. macOS grew the send buffer on its own, from 147 KiB up to 409 KiB on a local Mac, and fixed buffer sizes made room come back in almost every fill.
+
+- What it changes: A test that checks the exact answer of the system fails on a new version or another network, while the library did not change
+- What I did: The tests check only the success or the failure of these calls, and the test of the full send buffer is removed, as [decision 0027](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0027-tests-of-answers-that-change.md) explains
 
 ## Datagram inputs that the systems treat differently
 

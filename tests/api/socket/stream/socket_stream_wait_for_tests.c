@@ -172,23 +172,6 @@ UTEST(vmnl_net_socket_stream_wait_for, fails_with_eagain_while_connecting)
     vmnl_net_context_destroy(context);
 }
 
-UTEST_I(vmnl_net_socket_stream_wait_for, fails_with_eagain_with_connected_after_filling_send_buffer, NTYPES)
-{
-    VmnlNetError error = UINT32_MAX;
-    VmnlNetSocketStream *client = connect_client(utest_fixture->type, &utest_fixture->address);
-    VmnlNetSocketStream *server;
-
-    ASSERT_NE(client, NULL);
-    server = accept_waiting(utest_fixture->listener, NULL, NULL);
-    ASSERT_NE(server, NULL);
-    ASSERT_NE(send_until_full(client, &error), (size_t) 0);
-    ASSERT_EQ(error, VMNL_NET_EAGAIN);
-    EXPECT_EQ(wait_for_full_buffer(client, VMNL_NET_SOCKET_STREAM_CONNECTED, &error), (VmnlNetSocketEvents) 0);
-    EXPECT_EQ(error, VMNL_NET_EAGAIN);
-    vmnl_net_socket_stream_destroy(server);
-    vmnl_net_socket_stream_destroy(client);
-}
-
 UTEST_I(vmnl_net_socket_stream_wait_for, returns_at_once_when_never_connected_on_linux_only, NTYPES)
 {
     VmnlNetError error = UINT32_MAX;

@@ -362,7 +362,7 @@ bool vmnl_net_socket_system_accept(struct VmnlNetSocketSystem *netsock, struct V
  * - #VMNL_NET_EALREADY: a previous connection has not completed yet.
  * - #VMNL_NET_EISCONN: \p netsock is a stream socket already connected.
  * - #VMNL_NET_ECONNABORTED: a previous connection failed and a call gave its error, once on Linux, which starts a new connection at the next call.
- * - #VMNL_NET_ECONNREFUSED: no socket listens at \p address, a previous stream connection was refused and no call gave its error yet on POSIX, or an earlier datagram found no receiver on macOS.
+ * - #VMNL_NET_ECONNREFUSED: no socket listens at \p address, a previous stream connection was refused and no call gave its error yet on Linux, or an earlier datagram found no receiver on macOS.
  * - #VMNL_NET_ETIMEDOUT: the connection timed out.
  * - #VMNL_NET_ENETUNREACH: no network reaches \p address.
  * - #VMNL_NET_EHOSTUNREACH: no route reaches \p address.
@@ -372,7 +372,7 @@ bool vmnl_net_socket_system_accept(struct VmnlNetSocketSystem *netsock, struct V
  * - #VMNL_NET_EADDRINUSE: the local address is already in use.
  * - #VMNL_NET_EADDRNOTAVAIL: \p address is a wildcard like 0.0.0.0 on a datagram socket of Windows, its port is 0 on macOS, or no ephemeral port is left on Linux.
  * - #VMNL_NET_EAGAIN: the routing cache lacks entries, on Linux.
- * - #VMNL_NET_EINVAL: a previous connection failed and a call gave its error, or a link-local \p address has a scope naming no interface, on macOS.
+ * - #VMNL_NET_EINVAL: a link-local \p address has a scope naming no interface, on macOS.
  * - #VMNL_NET_ENOBUFS: the system lacks buffers, on macOS and Windows.
  * - #VMNL_NET_ENETDOWN: the local interface is down on macOS, or the network subsystem failed on Windows.
  * - Any other translated system error.
@@ -381,7 +381,7 @@ bool vmnl_net_socket_system_accept(struct VmnlNetSocketSystem *netsock, struct V
  * \remark A stream connection that starts without completing, with EINPROGRESS on POSIX and WSAEWOULDBLOCK on Windows, succeeds and sets #VMNL_NET_SOCKET_SYSTEM_FLAG_HAS_PEER only, and vmnl_net_socket_system_await_connection() then gives its result. A completed connection, like any datagram connection, also sets #VMNL_NET_SOCKET_SYSTEM_FLAG_CONNECTED.
  * \remark A new connect on a connecting stream socket fails with EALREADY everywhere. Once connected, Linux accepts the first new connect while macOS and Windows give EISCONN, so a connect() that succeeds on a stream socket with #VMNL_NET_SOCKET_SYSTEM_FLAG_HAS_PEER adds #VMNL_NET_SOCKET_SYSTEM_FLAG_CONNECTED and gives #VMNL_NET_EISCONN.
  * \remark Fails with #VMNL_NET_EISCONN without a system call on a stream socket with #VMNL_NET_SOCKET_SYSTEM_FLAG_CONNECTED, on POSIX, as Linux starts a new connection once the peer reset it and macOS gives the reset then EINVAL, while Windows gives EISCONN.
- * \remark After a failed stream connection, Linux and macOS give its error while no call gave it, then ECONNABORTED on Linux and EINVAL on macOS, and Windows starts a new connection.
+ * \remark After a failed stream connection, Linux gives its error while no call gave it, then ECONNABORTED, macOS refuses the connect with an error that changes with its version, and Windows starts a new connection.
  * \remark Passes a wildcard address and port 0 to the system. Linux and macOS connect a datagram socket to the host itself for a wildcard, while Windows refuses it, and port 0 fails on macOS only.
  * \remark macOS reports a refusal pending on a datagram socket at the connect, and connects the socket anyway, so the connect fails while macOS then refuses an address with EISCONN.
  * \remark Sets SIO_UDP_CONNRESET again once a datagram socket is connected, on Windows, and gives false if this fails, while the socket stays connected with both flags.

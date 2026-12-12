@@ -318,6 +318,7 @@ Memory freed by the wrong allocator, or a data race. Its documentation forbids i
 - [0024 Behaviours across systems](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0024-behaviours-across-systems.md)
 - [0025 Sends and receives with a buffer](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0025-sends-and-receives-with-a-buffer.md)
 - [0026 Contiguous bytes and search](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0026-contiguous-bytes-and-search.md)
+- [0027 Tests of answers that change](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0027-tests-of-answers-that-change.md)
 
 ## Data model
 

@@ -235,8 +235,7 @@ VMNL_NET_API bool vmnl_net_socket_stream_set_receive_limit(VmnlNetSocketStream *
  * - #VMNL_NET_EALREADY: a previous connection has not completed yet.
  * - #VMNL_NET_EISCONN: \p netsock is already connected.
  * - #VMNL_NET_ECONNABORTED: a previous connection of \p netsock failed and a call gave its error, once on Linux.
- * - #VMNL_NET_EINVAL: a previous connection of \p netsock failed and a call gave its error, on macOS.
- * - #VMNL_NET_ECONNREFUSED: no socket listens at \p address, or a previous connection of \p netsock was refused and no call gave its error yet, on POSIX.
+ * - #VMNL_NET_ECONNREFUSED: no socket listens at \p address, or a previous connection of \p netsock was refused and no call gave its error yet, on Linux.
  * - #VMNL_NET_ENETUNREACH or #VMNL_NET_EHOSTUNREACH: no route reaches \p address.
  * - #VMNL_NET_ETIMEDOUT: the connection timed out.
  * - #VMNL_NET_EACCES or #VMNL_NET_EPERM: a firewall or a security rule forbids the connection, on Linux.
@@ -248,7 +247,7 @@ VMNL_NET_API bool vmnl_net_socket_stream_set_receive_limit(VmnlNetSocketStream *
  * \remark Windows refuses a connection to a closed port of the host itself after about 2 seconds, as it sends the request again, where Linux and macOS refuse it at once.
  * \remark A connection to a closed port of the host itself can connect the socket to itself on Linux and Windows, when the system picks this port for the socket, as TCP lets two sockets open a connection to each other. A listening port outside the range of ports that the system picks avoids it.
  * \remark A wildcard address reaches the host itself on Linux and macOS, while the connection fails on Windows with #VMNL_NET_EADDRNOTAVAIL, or at times #VMNL_NET_ENOTCONN.
- * \remark A new connection on a connected socket fails with #VMNL_NET_EISCONN on every system, even once the peer reset the connection. After a failed connection, Windows starts a new one, while Linux and macOS refuse it, with the error of the failed connection while no call gave it yet. Linux refuses it only once, then starts a new one at the next call.
+ * \remark A new connection on a connected socket fails with #VMNL_NET_EISCONN on every system, even once the peer reset the connection. After a failed connection, Windows starts a new one, while Linux and macOS refuse it. Linux gives the error of the failed connection while no call gave it yet, refuses once more, then starts a new one at the next call. The error of macOS changes with its version.
  */
 VMNL_NET_API bool vmnl_net_socket_stream_connect(VmnlNetSocketStream *netsock, const VmnlNetAddress *address, VmnlNetError *error);
 

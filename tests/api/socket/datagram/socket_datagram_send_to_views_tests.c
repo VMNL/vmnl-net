@@ -88,7 +88,7 @@ UTEST_I(vmnl_net_socket_datagram_send_to_views, fails_with_broadcast_address_wit
     ASSERT_NE(unbound, NULL);
     ASSERT_TRUE(vmnl_net_address_make("255.255.255.255", 9, &address, NULL));
     EXPECT_EQ(vmnl_net_socket_datagram_send_to_views(unbound, &address, &(VmnlNetBufferView) {.data = bytes, .size = 2}, 1, &error), (sends == true) ? (size_t) 2 : 0);
-    EXPECT_EQ(error, (sends == true) ? VMNL_NET_SUCCESS : VMNL_NET_EACCES);
+    EXPECT_EQ(error == VMNL_NET_SUCCESS, sends);
     vmnl_net_socket_datagram_destroy(unbound);
 }
 

@@ -58,3 +58,7 @@ Option 2 replaces option 4, as [decision 0024](0024-behaviours-across-systems.md
 - A connect after a failed connection gets the answer of the system. Windows starts a new connection, while Linux and macOS give the error of the failed connection while no call gave it yet, then `EINVAL` on macOS, and `ECONNABORTED` once on Linux before it starts a new connection. It stays documented, as macOS cannot connect again.
 - After a reset, a receive gives `VMNL_NET_ECONNRESET` once on POSIX, then 0 bytes with success, like a stream that ended. A send gives it once on Linux, then `VMNL_NET_EPIPE`, and `VMNL_NET_EPIPE` on macOS. Windows gives the reset at each call.
 - On a socket never connected, a send gives `VMNL_NET_EPIPE` on Linux and `VMNL_NET_ENOTCONN` on macOS and Windows, and a receive gives `VMNL_NET_ENOTCONN` on POSIX and `VMNL_NET_EINVAL` on Windows.
+
+**Revised on December 13, 2026**
+
+A connect after a failed connection still fails on Linux and macOS, but the error of macOS changes with its version. macOS 26.5.1 gave `EINVAL`, and macOS 26.7.3 gave `EISCONN`, so the tests check only the failure, as [decision 0027](0027-tests-of-answers-that-change.md) explains.

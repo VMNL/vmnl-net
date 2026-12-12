@@ -29,7 +29,7 @@ UTEST_I(vmnl_net_socket_datagram_set_broadcast, forbids_broadcast_after_disable_
     if (connected == true) {
         EXPECT_EQ(vmnl_net_socket_datagram_send_views(utest_fixture->netsock, &(VmnlNetBufferView) {.data = bytes, .size = 2}, 1, &error), (CURRENT_SYSTEM == SYSTEM_WINDOWS) ? (size_t) 2 : 0);
     }
-    EXPECT_EQ(error, (CURRENT_SYSTEM == SYSTEM_WINDOWS) ? VMNL_NET_SUCCESS : VMNL_NET_EACCES);
+    EXPECT_EQ(error == VMNL_NET_SUCCESS, CURRENT_SYSTEM == SYSTEM_WINDOWS);
 }
 
 UTEST_I(vmnl_net_socket_datagram_set_broadcast, keeps_sending_to_connected_broadcast_after_disable_on_windows_and_ipv4_linux, NTYPES)
@@ -44,7 +44,7 @@ UTEST_I(vmnl_net_socket_datagram_set_broadcast, keeps_sending_to_connected_broad
     ASSERT_TRUE(vmnl_net_socket_datagram_connect(utest_fixture->netsock, &address, NULL));
     ASSERT_TRUE(vmnl_net_socket_datagram_set_broadcast(utest_fixture->netsock, false, NULL));
     EXPECT_EQ(vmnl_net_socket_datagram_send_views(utest_fixture->netsock, &(VmnlNetBufferView) {.data = bytes, .size = 2}, 1, &error), (refused == true) ? (size_t) 0 : 2);
-    EXPECT_EQ(error, (refused == true) ? VMNL_NET_EACCES : VMNL_NET_SUCCESS);
+    EXPECT_EQ(error != VMNL_NET_SUCCESS, refused);
 }
 
 UTEST(vmnl_net_socket_datagram_set_broadcast, fails_as_unsupported)
