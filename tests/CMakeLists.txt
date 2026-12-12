@@ -89,7 +89,6 @@ target_sources(vmnl_net_tests
     api/socket/datagram/socket_datagram_bind_tests.c
     api/socket/datagram/socket_datagram_connect_tests.c
     api/socket/datagram/socket_datagram_wait_for_tests.c
-    $<$<NOT:$<PLATFORM_ID:Windows>>:api/socket/datagram/posix/socket_datagram_wait_for_tests.c>
     api/socket/datagram/socket_datagram_send_tests.c
     api/socket/datagram/socket_datagram_send_views_tests.c
     api/socket/datagram/socket_datagram_send_to_tests.c
@@ -113,7 +112,6 @@ target_sources(vmnl_net_tests
     $<$<NOT:$<PLATFORM_ID:Windows>>:api/socket/stream/posix/socket_stream_connect_tests.c>
     $<$<PLATFORM_ID:Windows>:api/socket/stream/win32/socket_stream_connect_tests.c>
     api/socket/stream/socket_stream_wait_for_tests.c
-    $<$<NOT:$<PLATFORM_ID:Windows>>:api/socket/stream/posix/socket_stream_wait_for_tests.c>
     api/socket/stream/socket_stream_send_tests.c
     api/socket/stream/socket_stream_send_views_tests.c
     api/socket/stream/socket_stream_receive_tests.c

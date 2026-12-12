@@ -21,6 +21,24 @@ UTEST_I(vmnl_net_socket_stream_wait_for, returns_readable_when_poll_ends_early, 
     vmnl_net_socket_stream_destroy(client);
 }
 
+UTEST_I(vmnl_net_socket_stream_wait_for, returns_readable_after_interrupted_poll, NTYPES)
+{
+    VmnlNetError error = UINT32_MAX;
+    VmnlNetSocketStream *client = connect_client(utest_fixture->type, &utest_fixture->address);
+    VmnlNetSocketStream *server;
+
+    ASSERT_NE(client, NULL);
+    server = accept_waiting(utest_fixture->listener, NULL, NULL);
+    ASSERT_NE(server, NULL);
+    ASSERT_TRUE(send_text(server, "hi"));
+    fail_system_call(&poll_fault, 0, -1, EINTR);
+    EXPECT_EQ(vmnl_net_socket_stream_wait_for(client, VMNL_NET_SOCKET_READABLE, CONNECT_TIMEOUT, &error), VMNL_NET_SOCKET_READABLE);
+    EXPECT_EQ(error, VMNL_NET_SUCCESS);
+    clear_system_faults();
+    vmnl_net_socket_stream_destroy(server);
+    vmnl_net_socket_stream_destroy(client);
+}
+
 UTEST_I(vmnl_net_socket_stream_wait_for, fails_when_system_lacks_memory, NTYPES)
 {
     VmnlNetError error = UINT32_MAX;
