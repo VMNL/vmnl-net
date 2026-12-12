@@ -209,6 +209,38 @@ target_sources(vmnl_net
         src/socket/datagram/socket_datagram_destroy.c
         src/socket/datagram/udp/socket_datagram_udp_create.c
         src/socket/datagram/udp/socket_datagram_udp_destroy.c
+        src/socket/stream/socket_stream_create.c
+        src/socket/stream/socket_stream_handle.c
+        src/socket/stream/socket_stream_local_address.c
+        src/socket/stream/socket_stream_peer_address.c
+        src/socket/stream/socket_stream_set_no_delay.c
+        src/socket/stream/socket_stream_set_keep_alive.c
+        src/socket/stream/socket_stream_set_receive_buffer_size.c
+        src/socket/stream/socket_stream_set_send_buffer_size.c
+        src/socket/stream/socket_stream_set_receive_limit.c
+        src/socket/stream/socket_stream_connect.c
+        src/socket/stream/socket_stream_wait_for.c
+        src/socket/stream/socket_stream_send.c
+        src/socket/stream/socket_stream_send_views.c
+        src/socket/stream/socket_stream_receive.c
+        src/socket/stream/socket_stream_receive_views.c
+        src/socket/stream/socket_stream_shutdown.c
+        src/socket/stream/socket_stream_abort.c
+        src/socket/stream/socket_stream_destroy.c
+        src/socket/stream/tcp/socket_stream_tcp_create.c
+        src/socket/stream/tcp/socket_stream_tcp_accept.c
+        src/socket/stream/tcp/socket_stream_tcp_wait_for.c
+        src/socket/stream/tcp/socket_stream_tcp_abort.c
+        src/socket/stream/tcp/socket_stream_tcp_destroy.c
+        src/socket/listener/socket_listener_create.c
+        src/socket/listener/socket_listener_handle.c
+        src/socket/listener/socket_listener_local_address.c
+        src/socket/listener/socket_listener_listen.c
+        src/socket/listener/socket_listener_accept.c
+        src/socket/listener/socket_listener_wait_for.c
+        src/socket/listener/socket_listener_destroy.c
+        src/socket/listener/tcp/socket_listener_tcp_create.c
+        src/socket/listener/tcp/socket_listener_tcp_destroy.c
     PUBLIC
         FILE_SET HEADERS
         BASE_DIRS include ${PROJECT_BINARY_DIR}/include
@@ -226,6 +258,8 @@ target_sources(vmnl_net
             include/vmnl/net/handle.h
             include/vmnl/net/socket.h
             include/vmnl/net/socket/datagram.h
+            include/vmnl/net/socket/stream.h
+            include/vmnl/net/socket/listener.h
 )
 
 set_target_properties(vmnl_net_options PROPERTIES INTERFACE_POSITION_INDEPENDENT_CODE ON)

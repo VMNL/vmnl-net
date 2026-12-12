@@ -93,6 +93,37 @@ target_sources(vmnl_net_tests
     api/socket/datagram/socket_datagram_receive_from_tests.c
     api/socket/datagram/socket_datagram_receive_from_views_tests.c
     api/socket/datagram/socket_datagram_destroy_tests.c
+    api/socket/stream/socket_stream_create_tests.c
+    $<$<NOT:$<PLATFORM_ID:Windows>>:api/socket/stream/posix/socket_stream_create_tests.c>
+    api/socket/stream/socket_stream_handle_tests.c
+    api/socket/stream/socket_stream_local_address_tests.c
+    api/socket/stream/socket_stream_peer_address_tests.c
+    api/socket/stream/socket_stream_set_no_delay_tests.c
+    api/socket/stream/socket_stream_set_keep_alive_tests.c
+    api/socket/stream/socket_stream_set_receive_buffer_size_tests.c
+    api/socket/stream/socket_stream_set_send_buffer_size_tests.c
+    api/socket/stream/socket_stream_set_receive_limit_tests.c
+    api/socket/stream/socket_stream_connect_tests.c
+    $<$<NOT:$<PLATFORM_ID:Windows>>:api/socket/stream/posix/socket_stream_connect_tests.c>
+    $<$<PLATFORM_ID:Windows>:api/socket/stream/win32/socket_stream_connect_tests.c>
+    api/socket/stream/socket_stream_wait_for_tests.c
+    $<$<NOT:$<PLATFORM_ID:Windows>>:api/socket/stream/posix/socket_stream_wait_for_tests.c>
+    api/socket/stream/socket_stream_send_tests.c
+    api/socket/stream/socket_stream_send_views_tests.c
+    api/socket/stream/socket_stream_receive_tests.c
+    api/socket/stream/socket_stream_receive_views_tests.c
+    api/socket/stream/socket_stream_shutdown_tests.c
+    api/socket/stream/socket_stream_abort_tests.c
+    api/socket/stream/socket_stream_destroy_tests.c
+    api/socket/listener/socket_listener_create_tests.c
+    $<$<NOT:$<PLATFORM_ID:Windows>>:api/socket/listener/posix/socket_listener_create_tests.c>
+    api/socket/listener/socket_listener_handle_tests.c
+    api/socket/listener/socket_listener_local_address_tests.c
+    api/socket/listener/socket_listener_listen_tests.c
+    api/socket/listener/socket_listener_accept_tests.c
+    $<$<NOT:$<PLATFORM_ID:Windows>>:api/socket/listener/posix/socket_listener_accept_tests.c>
+    api/socket/listener/socket_listener_wait_for_tests.c
+    api/socket/listener/socket_listener_destroy_tests.c
 )
 
 if(NOT BUILD_SHARED_LIBS)
