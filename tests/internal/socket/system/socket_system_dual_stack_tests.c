@@ -1,4 +1,4 @@
-#include "../datagram/socket_datagram_tests.h"
+#include "api/socket/datagram/socket_datagram_tests.h"
 #include "socket/system/socket_system_internal.h"
 
 UTEST(vmnl_net_socket_system_dual_stack, clears_ipv6_only)

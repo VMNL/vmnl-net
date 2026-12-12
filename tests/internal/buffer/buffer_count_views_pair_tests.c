@@ -1,4 +1,4 @@
-#include "buffer_tests.h"
+#include "api/buffer/buffer_tests.h"
 
 UTEST(vmnl_net_buffer_count_views_pair, stays_in_first_span_when_bytes_fit)
 {
