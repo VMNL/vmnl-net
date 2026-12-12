@@ -74,6 +74,7 @@ target_sources(vmnl_net_benchmarks
     socket/datagram/socket_datagram_set_broadcast_benchmarks.cpp
     socket/datagram/socket_datagram_set_receive_buffer_size_benchmarks.cpp
     socket/datagram/socket_datagram_set_send_buffer_size_benchmarks.cpp
+    socket/datagram/socket_datagram_set_receive_limit_benchmarks.cpp
     socket/datagram/socket_datagram_bind_benchmarks.cpp
     socket/datagram/socket_datagram_connect_benchmarks.cpp
     socket/datagram/socket_datagram_wait_for_benchmarks.cpp
@@ -94,6 +95,7 @@ target_sources(vmnl_net_benchmarks
     socket/stream/socket_stream_set_keep_alive_benchmarks.cpp
     socket/stream/socket_stream_set_receive_buffer_size_benchmarks.cpp
     socket/stream/socket_stream_set_send_buffer_size_benchmarks.cpp
+    socket/stream/socket_stream_set_receive_limit_benchmarks.cpp
     socket/stream/socket_stream_connect_benchmarks.cpp
     socket/stream/socket_stream_wait_for_benchmarks.cpp
     socket/stream/socket_stream_send_benchmarks.cpp
