@@ -1,4 +1,3 @@
-#include "address/address_internal.h"
 #include "socket/system/socket_system_internal.h"
 
 size_t vmnl_net_socket_system_receive_from(struct VmnlNetSocketSystem *netsock, const VmnlNetBufferView *views, size_t nviews, VmnlNetAddress *address, VmnlNetError *error)
@@ -8,12 +7,8 @@ size_t vmnl_net_socket_system_receive_from(struct VmnlNetSocketSystem *netsock, 
     struct msghdr message = {.msg_name = &storage, .msg_namelen = sizeof storage, .msg_iov = (struct iovec *) views, .msg_iovlen = (__typeof__(message.msg_iovlen)) nviews};
     ssize_t nbytes;
 
-    if (vmnl_net_socket_system_check_views(views, nviews, error) == false) {
-        return 0;
-    }
-    if ((netsock->flags & VMNL_NET_SOCKET_SYSTEM_FLAG_REFUSED) != 0) {
-        netsock->flags &= ~VMNL_NET_SOCKET_SYSTEM_FLAG_REFUSED;
-        vmnl_net_error_set(error, VMNL_NET_ECONNREFUSED);
+    if (nviews == 0 || nviews > VMNL_NET_SOCKET_MAX_VIEWS) {
+        vmnl_net_error_set(error, VMNL_NET_EINVAL);
         return 0;
     }
     nbytes = recvmsg(netsock->handle, &message, 0);

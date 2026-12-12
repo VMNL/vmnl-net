@@ -1,20 +1,44 @@
 [
     {
-        "file": "src/socket/system/posix/socket_system_open.c",
-        "original": "vmnl_net_socket_system_dual_stack(&sock, error)",
-        "replacement": "((void)(&sock), (void)(error), true)",
-        "reason": "Linux and macOS start an IPv6 socket in dual stack already, unlike Windows, where Mull does not run."
+        "file": "src/socket/system/posix/socket_system_non_blocking.c",
+        "line": "fcntl(netsock->handle, F_SETFL, O_NONBLOCK) != -1",
+        "original": "!=",
+        "replacement": "==",
+        "reason": "The open of macOS, its only caller, ignores the result, which only the open of Windows reads."
     },
     {
-        "file": "src/socket/system/posix/socket_system_wait_for.c",
-        "original": "vmnl_net_socket_system_poll_timeout(timeout, vmnl_net_clock_elapsed(start))",
-        "replacement": "((void)(timeout), (void)(vmnl_net_clock_elapsed(start)), 0)",
-        "reason": "The loop polls again until the timeout, so a timeout of 0 only spends more time on the processor."
+        "file": "src/socket/system/socket_system_await_connection.c",
+        "line": "int pending_error = 0;",
+        "original": "0",
+        "replacement": "1",
+        "reason": "getsockopt() writes the pending error before it is read, and its failure returns first."
+    },
+    {
+        "file": "src/socket/system/socket_system_listen.c",
+        "line": "vmnl_net_error_set(error, VMNL_NET_SUCCESS);",
+        "original": "vmnl_net_error_set(error, VMNL_NET_SUCCESS)",
+        "replacement": "((void)(error), (void)(VMNL_NET_SUCCESS))",
+        "reason": "Its only caller binds the socket just before, which already set the success."
     },
     {
         "file": "src/socket/system/socket_system_local_address.c",
+        "line": "socklen_t socklen = sizeof storage;",
         "original": "sizeof storage",
         "replacement": "129",
         "reason": "getsockname() only writes the size of the address, so a larger size given changes nothing."
+    },
+    {
+        "file": "src/socket/system/socket_system_peer_address.c",
+        "line": "socklen_t socklen = sizeof storage;",
+        "original": "sizeof storage",
+        "replacement": "129",
+        "reason": "getpeername() only writes the size of the address, so a larger size given changes nothing."
+    },
+    {
+        "file": "src/socket/stream/socket_stream_receive.c",
+        "line": "nbytes = VMNL_NET_SOCKET_RECEIVE_ALLOCATION;",
+        "original": "=",
+        "replacement": "= 65537;",
+        "reason": "A full buffer grows to give at least the free bytes asked for, so one more byte asked changes no documented result."
     }
 ]

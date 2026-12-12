@@ -1,6 +1,13 @@
 #include "socket/datagram/socket_datagram_internal.h"
 
-size_t vmnl_net_socket_datagram_send(VmnlNetSocketDatagram *netsock, const VmnlNetBufferView *views, size_t nviews, VmnlNetError *error)
+size_t vmnl_net_socket_datagram_send(VmnlNetSocketDatagram *netsock, VmnlNetBuffer *buffer, VmnlNetError *error)
 {
-    return netsock->ops->send_to(netsock, NULL, views, nviews, error);
+    VmnlNetBufferView views[VMNL_NET_SOCKET_MAX_VIEWS];
+    size_t nviews = VMNL_NET_SOCKET_MAX_VIEWS;
+    size_t nbytes;
+
+    (void) vmnl_net_buffer_data(buffer, 0, views, &nviews);
+    nbytes = vmnl_net_socket_datagram_send_views(netsock, views, nviews, error);
+    (void) vmnl_net_buffer_consume(buffer, nbytes, NULL);
+    return nbytes;
 }

@@ -3,13 +3,6 @@
 
 #include <ctype.h>
 
-#ifdef _WIN32
-#include <ws2tcpip.h>
-#else
-#include <arpa/inet.h>
-#include <sys/socket.h>
-#endif
-
 static bool vmnl_net_address_make_has_leading_zero(const char *ip_address)
 {
     const char *ipv6 = strrchr(ip_address, ':');

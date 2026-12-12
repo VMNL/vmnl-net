@@ -1,4 +1,3 @@
-#include "address/address_internal.h"
 #include "socket/system/socket_system_internal.h"
 
 bool vmnl_net_socket_system_bind(struct VmnlNetSocketSystem *netsock, const VmnlNetAddress *address, VmnlNetError *error)

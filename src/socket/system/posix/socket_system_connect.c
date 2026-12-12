@@ -1,4 +1,3 @@
-#include "address/address_internal.h"
 #include "socket/system/socket_system_internal.h"
 
 #include <errno.h>
@@ -8,21 +7,31 @@ bool vmnl_net_socket_system_connect(struct VmnlNetSocketSystem *netsock, const V
     struct sockaddr_storage storage;
     socklen_t socklen;
 
+    if (netsock->type == SOCK_STREAM && (netsock->flags & VMNL_NET_SOCKET_SYSTEM_FLAG_CONNECTED) != 0) {
+        vmnl_net_error_set(error, VMNL_NET_EISCONN);
+        return false;
+    }
     if (vmnl_net_address_as_sockaddr(address, netsock->family, &storage, &socklen) == false) {
         vmnl_net_error_set(error, VMNL_NET_EAFNOSUPPORT);
         return false;
     }
-    if (vmnl_net_socket_system_check_remote(netsock, address, error) == false) {
-        return false;
-    }
-    if (connect(netsock->handle, (const struct sockaddr *) &storage, socklen) == -1) {
-        if (errno != ECONNREFUSED || netsock->type != SOCK_DGRAM) { /* GCOVR_EXCL_BR_LINE: only macOS reports a pending refusal at the connect, which still connects, and the coverage runs on Linux. */
-            vmnl_net_error_set(error, vmnl_net_error_from_last_system());
-            return false;
+    switch (connect(netsock->handle, (const struct sockaddr *) &storage, socklen)) {
+        case 0: {
+            netsock->flags |= VMNL_NET_SOCKET_SYSTEM_FLAG_CONNECTED;
+            if ((netsock->flags & VMNL_NET_SOCKET_SYSTEM_FLAG_HAS_PEER) != 0 && netsock->type == SOCK_STREAM) {
+                vmnl_net_error_set(error, VMNL_NET_EISCONN);
+                return false;
+            }
+            break;
         }
-        netsock->flags |= VMNL_NET_SOCKET_SYSTEM_FLAG_REFUSED; /* GCOVR_EXCL_LINE: see the refusal above. */
+        default: {
+            if (errno != EINPROGRESS) {
+                vmnl_net_error_set(error, vmnl_net_error_from_last_system());
+                return false;
+            }
+        }
     }
-    netsock->flags |= VMNL_NET_SOCKET_SYSTEM_FLAG_CONNECTED;
+    netsock->flags |= VMNL_NET_SOCKET_SYSTEM_FLAG_HAS_PEER;
     vmnl_net_error_set(error, VMNL_NET_SUCCESS);
     return true;
 }

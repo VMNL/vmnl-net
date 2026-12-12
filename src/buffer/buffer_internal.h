@@ -20,10 +20,6 @@
 #include "allocator/allocator_internal.h"
 #include "list/list_internal.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /**
  * \brief Capacity a dynamic buffer grows to at least, so that small writes do not reallocate at each byte.
  */
@@ -38,6 +34,10 @@ extern "C" {
  * \brief Bytes of every chunk of a chunked buffer, few enough for one view on every system.
  */
 #define VMNL_NET_BUFFER_CHUNK_SIZE ((size_t) 16384)
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /**
  * \brief Contiguous bytes, which can hold more than a view.
@@ -59,6 +59,7 @@ struct VmnlNetBufferOps {
     bool (*prepare)(VmnlNetBuffer *buffer, size_t nbytes, VmnlNetBufferView *views, size_t *nviews, VmnlNetError *error); /*!< Implements vmnl_net_buffer_prepare(). */
     bool (*commit)(VmnlNetBuffer *buffer, size_t nbytes, VmnlNetError *error); /*!< Implements vmnl_net_buffer_commit(). */
     size_t (*data)(const VmnlNetBuffer *buffer, size_t offset, VmnlNetBufferView *views, size_t *nviews); /*!< Implements vmnl_net_buffer_data(). */
+    bool (*make_contiguous)(VmnlNetBuffer *buffer, size_t nbytes); /*!< Implements vmnl_net_buffer_make_contiguous(), and returns false when the type cannot hold \p nbytes in one span, NULL if the type keeps its stored bytes in one block. */
     void (*consume)(VmnlNetBuffer *buffer, size_t nbytes); /*!< Implements vmnl_net_buffer_consume(). */
     void (*destroy)(VmnlNetBuffer *buffer); /*!< Implements vmnl_net_buffer_destroy(). */
 };
@@ -138,6 +139,18 @@ void vmnl_net_buffer_contiguous_destroy(VmnlNetBuffer *buffer);
 VmnlNetBuffer *vmnl_net_buffer_flat_create(const struct VmnlNetBufferOps *ops, size_t capacity, VmnlNetError *error);
 
 /**
+ * \brief Describes contiguous bytes with views of at most \p view_limit bytes.
+ * \param data First byte.
+ * \param nbytes Bytes to describe, more than 0.
+ * \param view_limit Most bytes in a view, more than 0 and at most #VMNL_NET_BUFFER_VIEW_SIZE_MAX.
+ * \param views Bytes described, in order.
+ * \param nviews Number of elements of \p views on input, more than 0, number of views filled on output.
+ * \return Number of bytes described, fewer than \p nbytes when \p views is too small.
+ * \remark Fills one view and returns when \p nbytes fits in it, so the loop costs nothing outside Windows, where #VMNL_NET_BUFFER_VIEW_SIZE_MAX is SIZE_MAX.
+ */
+size_t vmnl_net_buffer_describe(uint8_t *data, size_t nbytes, size_t view_limit, VmnlNetBufferView *views, size_t *nviews);
+
+/**
  * \brief Describes the free space of a flat buffer, after its stored bytes.
  * \param buffer Buffer to write to.
  * \param nbytes Bytes needed, more than 0.
@@ -182,6 +195,47 @@ size_t vmnl_net_buffer_flat_data(const VmnlNetBuffer *buffer, size_t offset, Vmn
  * \remark Moves the offset back to 0 once the buffer is empty, so that the next writes have no byte to move.
  */
 void vmnl_net_buffer_flat_consume(VmnlNetBuffer *buffer, size_t nbytes);
+
+/**
+ * \brief Describes two spans of bytes, one after the other, with views of at most \p view_limit bytes.
+ * \param span Span described first, more than 0 bytes.
+ * \param other Span described after \p span, 0 bytes for none.
+ * \param view_limit Most bytes in a view, more than 0 and at most #VMNL_NET_BUFFER_VIEW_SIZE_MAX.
+ * \param views Bytes described, in order.
+ * \param nviews Number of elements of \p views on input, more than 0, number of views filled on output.
+ * \return Number of bytes described, fewer than both spans hold when \p views is too small.
+ * \remark Calls vmnl_net_buffer_describe() on \p span, then on \p other unless \p span fills \p views.
+ */
+size_t vmnl_net_buffer_describe_pair(struct VmnlNetBufferSpan span, struct VmnlNetBufferSpan other, size_t view_limit, VmnlNetBufferView *views, size_t *nviews);
+
+/**
+ * \brief Counts the views of at most \p view_limit bytes that describe bytes.
+ * \param nbytes Bytes to describe, more than 0.
+ * \param view_limit Most bytes in a view, more than 0 and at most #VMNL_NET_BUFFER_VIEW_SIZE_MAX.
+ * \return Number of views.
+ * \remark Returns 1 before the division when \p nbytes fits in one view, so the division costs nothing outside Windows, where #VMNL_NET_BUFFER_VIEW_SIZE_MAX is SIZE_MAX.
+ */
+size_t vmnl_net_buffer_count_views(size_t nbytes, size_t view_limit);
+
+/**
+ * \brief Counts the views of at most \p view_limit bytes that describe bytes spread over a span, then another one.
+ * \param span_size Bytes of the span filled first, more than 0.
+ * \param nbytes Bytes to describe, more than 0, the first ones in the span of \p span_size bytes.
+ * \param view_limit Most bytes in a view, more than 0 and at most #VMNL_NET_BUFFER_VIEW_SIZE_MAX.
+ * \return Number of views.
+ */
+size_t vmnl_net_buffer_count_views_pair(size_t span_size, size_t nbytes, size_t view_limit);
+
+/**
+ * \brief Splits bytes of a ring buffer at the end of its block.
+ * \param buffer Ring buffer, or dynamic buffer, whose bytes never reach past the end of the block.
+ * \param index Index of the first byte, from the start of the block, less than twice the capacity.
+ * \param nbytes Bytes to split, at most the capacity.
+ * \param span Bytes from the index 0, 0 bytes when the span returned holds all of them.
+ * \return Bytes from \p index, up to the end of the block.
+ * \remark An \p index past the end of the block means that the bytes already wrapped. They start at \p index minus the capacity and fit in the span returned, as neither the stored bytes nor the free space go around the block twice.
+ */
+struct VmnlNetBufferSpan vmnl_net_buffer_ring_spans(const VmnlNetBuffer *buffer, size_t index, size_t nbytes, struct VmnlNetBufferSpan *span);
 
 /**
  * \brief Grows or shrinks a ring buffer, and shrinks a dynamic buffer, to a capacity, exactly.
@@ -245,6 +299,17 @@ bool vmnl_net_buffer_ring_commit(VmnlNetBuffer *buffer, size_t nbytes, VmnlNetEr
 size_t vmnl_net_buffer_ring_data(const VmnlNetBuffer *buffer, size_t offset, VmnlNetBufferView *views, size_t *nviews);
 
 /**
+ * \brief Moves the first stored bytes of a ring buffer into one span, in O(n) of the capacity.
+ * \param buffer Buffer to rearrange.
+ * \param nbytes First stored bytes to move into one span, at most the stored ones.
+ * \return true, as a rotation cannot fail.
+ * \remark Does nothing when the first \p nbytes stored bytes end before the end of the block.
+ * \remark Otherwise rotates the block so that the offset becomes 0. It reverses the bytes before the offset, then the bytes from it, then the whole block, without allocating.
+ * \remark Swaps the bytes instead of copying them, so no byte is left twice in the block.
+ */
+bool vmnl_net_buffer_ring_make_contiguous(VmnlNetBuffer *buffer, size_t nbytes);
+
+/**
  * \brief Drops the first stored bytes of a ring buffer, in O(1).
  * \param buffer Buffer read from.
  * \param nbytes Bytes to drop, at most the stored ones.
@@ -300,6 +365,36 @@ bool vmnl_net_buffer_dynamic_prepare(VmnlNetBuffer *buffer, size_t nbytes, VmnlN
  * \remark Creates the buffer without chunk, then adds them with vmnl_net_buffer_chunked_resize().
  */
 VmnlNetBuffer *vmnl_net_buffer_chunked_create(const struct VmnlNetBufferOps *ops, size_t capacity, VmnlNetError *error);
+
+/**
+ * \brief Gets the chunk where the next bytes are written.
+ * \param buffer Buffer written to.
+ * \return commit_tail, the first chunk when the buffer stores no byte, NULL when it has no chunk.
+ */
+struct VmnlNetBufferChunk *vmnl_net_buffer_chunked_writing_chunk(struct VmnlNetBufferChunked *buffer);
+
+/**
+ * \brief Counts the free bytes after the stored bytes of a chunk.
+ * \param chunk Chunk to measure.
+ * \return Free bytes, 0 when the chunk is full.
+ */
+static inline size_t vmnl_net_buffer_chunk_free_space(const struct VmnlNetBufferChunk *chunk)
+{
+    return VMNL_NET_BUFFER_CHUNK_SIZE - chunk->offset - chunk->size;
+}
+
+/**
+ * \brief Counts the free bytes of a chunked buffer.
+ * \param buffer Buffer to measure.
+ * \return Capacity minus the stored bytes and the bytes consumed from the first chunk, which stay unusable until it is recycled.
+ */
+static inline size_t vmnl_net_buffer_chunked_free_space(const VmnlNetBuffer *buffer)
+{
+    const struct VmnlNetListLink *chunks = &((const struct VmnlNetBufferChunked *) buffer)->chunks;
+    size_t consumed_bytes = (buffer->capacity == 0) ? 0 : VMNL_NET_LIST_FRONT(chunks, const struct VmnlNetBufferChunk, link)->offset;
+
+    return buffer->capacity - buffer->size - consumed_bytes;
+}
 
 /**
  * \brief Drops every stored byte of a chunked buffer, in O(n).
@@ -379,6 +474,18 @@ bool vmnl_net_buffer_chunked_commit(VmnlNetBuffer *buffer, size_t nbytes, VmnlNe
 size_t vmnl_net_buffer_chunked_data(const VmnlNetBuffer *buffer, size_t offset, VmnlNetBufferView *views, size_t *nviews);
 
 /**
+ * \brief Moves the first stored bytes of a chunked buffer into its first chunk, in O(n).
+ * \param buffer Buffer to rearrange.
+ * \param nbytes First stored bytes to move into the first chunk, at most the stored ones.
+ * \return true on success, false if \p nbytes is more than #VMNL_NET_BUFFER_CHUNK_SIZE.
+ * \remark Does nothing when the first chunk already stores \p nbytes.
+ * \remark Otherwise the first chunk is full to its end, as more chunks hold stored bytes, and every stored byte moves back by its offset. The first chunk moves its bytes to its start. Each next chunk then gives its first bytes to the end of the previous one, and moves the rest to its start.
+ * \remark Points commit_tail to the previous chunk when the last one gives all its bytes, so the stored bytes keep no gap.
+ * \remark Leaves a copy of the last bytes moved in the free space, as memmove() does not erase its source.
+ */
+bool vmnl_net_buffer_chunked_make_contiguous(VmnlNetBuffer *buffer, size_t nbytes);
+
+/**
  * \brief Drops the first stored bytes of a chunked buffer.
  * \param buffer Buffer read from.
  * \param nbytes Bytes to drop, at most the stored ones, 0 when the buffer has no chunk.
@@ -388,171 +495,17 @@ size_t vmnl_net_buffer_chunked_data(const VmnlNetBuffer *buffer, size_t offset, 
 void vmnl_net_buffer_chunked_consume(VmnlNetBuffer *buffer, size_t nbytes);
 
 /**
- * \brief Destroys a chunked buffer and its chunks.
- * \param buffer Buffer to destroy.
- */
-void vmnl_net_buffer_chunked_destroy(VmnlNetBuffer *buffer);
-
-/**
- * \brief Describes contiguous bytes with views of at most \p view_limit bytes.
- * \param data First byte.
- * \param nbytes Bytes to describe, more than 0.
- * \param view_limit Most bytes in a view, more than 0 and at most #VMNL_NET_BUFFER_VIEW_SIZE_MAX.
- * \param views Bytes described, in order.
- * \param nviews Number of elements of \p views on input, more than 0, number of views filled on output.
- * \return Number of bytes described, fewer than \p nbytes when \p views is too small.
- * \remark Fills one view and returns when \p nbytes fits in it, so the loop costs nothing outside Windows, where #VMNL_NET_BUFFER_VIEW_SIZE_MAX is SIZE_MAX.
- */
-static inline size_t vmnl_net_buffer_describe(uint8_t *data, size_t nbytes, size_t view_limit, VmnlNetBufferView *views, size_t *nviews)
-{
-    size_t written_views = 0;
-    size_t described_bytes = 0;
-    size_t size;
-
-    if (nbytes <= view_limit) {
-        views[0].data = data;
-        views[0].size = (VmnlNetBufferViewSize) nbytes;
-        *nviews = 1;
-        return nbytes;
-    }
-    while (described_bytes < nbytes && written_views < *nviews) {
-        size = nbytes - described_bytes;
-        views[written_views].data = data + described_bytes;
-        views[written_views].size = (VmnlNetBufferViewSize) ((size < view_limit) ? size : view_limit);
-        described_bytes += views[written_views].size;
-        written_views++;
-    }
-    *nviews = written_views;
-    return described_bytes;
-}
-
-/**
- * \brief Describes two spans of bytes, one after the other, with views of at most \p view_limit bytes.
- * \param span Span described first, more than 0 bytes.
- * \param other Span described after \p span, 0 bytes for none.
- * \param view_limit Most bytes in a view, more than 0 and at most #VMNL_NET_BUFFER_VIEW_SIZE_MAX.
- * \param views Bytes described, in order.
- * \param nviews Number of elements of \p views on input, more than 0, number of views filled on output.
- * \return Number of bytes described, fewer than both spans hold when \p views is too small.
- * \remark Calls vmnl_net_buffer_describe() on \p span, then on \p other unless \p span fills \p views.
- */
-static inline size_t vmnl_net_buffer_describe_pair(struct VmnlNetBufferSpan span, struct VmnlNetBufferSpan other, size_t view_limit, VmnlNetBufferView *views, size_t *nviews)
-{
-    size_t capacity = *nviews;
-    size_t described_bytes = vmnl_net_buffer_describe(span.data, span.size, view_limit, views, nviews);
-    size_t left_views = capacity - *nviews;
-
-    if (left_views == 0 || other.size == 0) {
-        return described_bytes;
-    }
-    described_bytes += vmnl_net_buffer_describe(other.data, other.size, view_limit, views + *nviews, &left_views);
-    *nviews += left_views;
-    return described_bytes;
-}
-
-/**
- * \brief Counts the views of at most \p view_limit bytes that describe bytes.
- * \param nbytes Bytes to describe, more than 0.
- * \param view_limit Most bytes in a view, more than 0 and at most #VMNL_NET_BUFFER_VIEW_SIZE_MAX.
- * \return Number of views.
- * \remark Returns 1 before the division when \p nbytes fits in one view, so the division costs nothing outside Windows, where #VMNL_NET_BUFFER_VIEW_SIZE_MAX is SIZE_MAX.
- */
-static inline size_t vmnl_net_buffer_count_views(size_t nbytes, size_t view_limit)
-{
-    if (nbytes <= view_limit) {
-        return 1;
-    }
-    return (nbytes / view_limit) + (nbytes % view_limit > 0);
-}
-
-/**
- * \brief Counts the views of at most \p view_limit bytes that describe bytes spread over a span, then another one.
- * \param span_size Bytes of the span filled first, more than 0.
- * \param nbytes Bytes to describe, more than 0, the first ones in the span of \p span_size bytes.
- * \param view_limit Most bytes in a view, more than 0 and at most #VMNL_NET_BUFFER_VIEW_SIZE_MAX.
- * \return Number of views.
- */
-static inline size_t vmnl_net_buffer_count_views_pair(size_t span_size, size_t nbytes, size_t view_limit)
-{
-    if (nbytes <= span_size) {
-        return vmnl_net_buffer_count_views(nbytes, view_limit);
-    }
-    return vmnl_net_buffer_count_views(span_size, view_limit) + vmnl_net_buffer_count_views(nbytes - span_size, view_limit);
-}
-
-/**
- * \brief Splits bytes of a ring buffer at the end of its block.
- * \param buffer Ring buffer, or dynamic buffer, whose bytes never reach past the end of the block.
- * \param index Index of the first byte, from the start of the block, less than twice the capacity.
- * \param nbytes Bytes to split, at most the capacity.
- * \param span Bytes from the index 0, 0 bytes when the span returned holds all of them.
- * \return Bytes from \p index, up to the end of the block.
- * \remark An \p index past the end of the block means that the bytes already wrapped. They start at \p index minus the capacity and fit in the span returned, as neither the stored bytes nor the free space go around the block twice.
- */
-static inline struct VmnlNetBufferSpan vmnl_net_buffer_ring_spans(const VmnlNetBuffer *buffer, size_t index, size_t nbytes, struct VmnlNetBufferSpan *span)
-{
-    uint8_t *pointer = ((const struct VmnlNetBufferContiguous *) buffer)->pointer;
-    size_t span_size;
-
-    if (index >= buffer->capacity) {
-        *span = (struct VmnlNetBufferSpan) {.data = pointer, .size = 0};
-        return (struct VmnlNetBufferSpan) {.data = pointer + (index - buffer->capacity), .size = nbytes};
-    }
-    span_size = (index + nbytes <= buffer->capacity) ? nbytes : buffer->capacity - index;
-    *span = (struct VmnlNetBufferSpan) {.data = pointer, .size = nbytes - span_size};
-    return (struct VmnlNetBufferSpan) {.data = pointer + index, .size = span_size};
-}
-
-/**
  * \brief Frees every chunk of a list.
  * \param head Head of the chunks.
  * \attention \p head **MUST** be initialized again before any use, as it still points to the freed chunks.
  */
-static inline void vmnl_net_buffer_chunked_destroy_chunks(struct VmnlNetListLink *head)
-{
-    struct VmnlNetBufferChunk *chunk;
-
-    VMNL_NET_LIST_FOREACH(chunk, head, link)
-    {
-        vmnl_net_allocator.deallocate(chunk);
-    }
-}
+void vmnl_net_buffer_chunked_destroy_chunks(struct VmnlNetListLink *head);
 
 /**
- * \brief Counts the free bytes after the stored bytes of a chunk.
- * \param chunk Chunk to measure.
- * \return Free bytes, 0 when the chunk is full.
+ * \brief Destroys a chunked buffer and its chunks.
+ * \param buffer Buffer to destroy.
  */
-static inline size_t vmnl_net_buffer_chunk_free_space(const struct VmnlNetBufferChunk *chunk)
-{
-    return VMNL_NET_BUFFER_CHUNK_SIZE - chunk->offset - chunk->size;
-}
-
-/**
- * \brief Counts the free bytes of a chunked buffer.
- * \param buffer Buffer to measure.
- * \return Capacity minus the stored bytes and the bytes consumed from the first chunk, which stay unusable until it is recycled.
- */
-static inline size_t vmnl_net_buffer_chunked_free_space(const VmnlNetBuffer *buffer)
-{
-    const struct VmnlNetListLink *chunks = &((const struct VmnlNetBufferChunked *) buffer)->chunks;
-    size_t consumed_bytes = (buffer->capacity == 0) ? 0 : VMNL_NET_LIST_FRONT(chunks, const struct VmnlNetBufferChunk, link)->offset;
-
-    return buffer->capacity - buffer->size - consumed_bytes;
-}
-
-/**
- * \brief Gets the chunk where the next bytes are written.
- * \param buffer Buffer written to.
- * \return commit_tail, the first chunk when the buffer stores no byte, NULL when it has no chunk.
- */
-static inline struct VmnlNetBufferChunk *vmnl_net_buffer_chunked_writing_chunk(struct VmnlNetBufferChunked *buffer)
-{
-    if (buffer->commit_tail == NULL && buffer->base.capacity != 0) {
-        return VMNL_NET_LIST_FRONT(&buffer->chunks, struct VmnlNetBufferChunk, link);
-    }
-    return buffer->commit_tail;
-}
+void vmnl_net_buffer_chunked_destroy(VmnlNetBuffer *buffer);
 
 #ifdef __cplusplus
 }

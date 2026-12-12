@@ -6,7 +6,6 @@
 #ifndef VMNL_NET_TIMER_BENCHMARKS_HPP
 #define VMNL_NET_TIMER_BENCHMARKS_HPP
 
-#include <vmnl/net/context.h>
 #include <vmnl/net/timer.h>
 
 #include <benchmark/benchmark.h>

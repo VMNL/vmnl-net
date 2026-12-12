@@ -51,6 +51,7 @@ target_sources(vmnl_net
         src/version/version.c
         src/version/version_string.c
         src/error/error_as_string.c
+        src/error/error_set.c
         $<$<NOT:$<PLATFORM_ID:Windows>>:
             src/error/posix/error_from_system.c
             src/error/posix/error_from_last_system.c
@@ -60,6 +61,13 @@ target_sources(vmnl_net
             src/error/win32/error_from_last_system.c
         >
         src/allocator/allocator_set.c
+        src/list/list_init.c
+        src/list/list_size.c
+        src/list/list_insert_after.c
+        src/list/list_insert_before.c
+        src/list/list_remove.c
+        src/list/list_splice.c
+        src/list/list_rotate_left.c
         src/context/context_create.c
         src/context/context_remaining.c
         src/context/context_advance.c
@@ -76,6 +84,7 @@ target_sources(vmnl_net
         src/timer/timer_start.c
         src/timer/timer_stop.c
         src/timer/timer_destroy.c
+        src/timer/timer_insert.c
         src/buffer/buffer_create.c
         src/buffer/buffer_size.c
         src/buffer/buffer_capacity.c
@@ -86,76 +95,96 @@ target_sources(vmnl_net
         src/buffer/buffer_prepare.c
         src/buffer/buffer_commit.c
         src/buffer/buffer_data.c
+        src/buffer/buffer_find.c
+        src/buffer/buffer_make_contiguous.c
         src/buffer/buffer_consume.c
         src/buffer/buffer_destroy.c
         src/buffer/contiguous/buffer_contiguous_create.c
         src/buffer/contiguous/buffer_contiguous_clear.c
         src/buffer/contiguous/buffer_contiguous_destroy.c
         src/buffer/flat/buffer_flat_create.c
+        src/buffer/buffer_describe.c
         src/buffer/flat/buffer_flat_prepare.c
         src/buffer/flat/buffer_flat_commit.c
         src/buffer/flat/buffer_flat_data.c
         src/buffer/flat/buffer_flat_consume.c
+        src/buffer/buffer_describe_pair.c
+        src/buffer/buffer_count_views.c
+        src/buffer/buffer_count_views_pair.c
+        src/buffer/ring/buffer_ring_spans.c
         src/buffer/ring/buffer_ring_resize.c
         src/buffer/ring/buffer_ring_shrink.c
         src/buffer/ring/buffer_ring_prepare.c
         src/buffer/ring/buffer_ring_commit.c
         src/buffer/ring/buffer_ring_data.c
+        src/buffer/ring/buffer_ring_make_contiguous.c
         src/buffer/ring/buffer_ring_consume.c
         src/buffer/dynamic/buffer_dynamic_resize.c
         src/buffer/dynamic/buffer_dynamic_shrink.c
         src/buffer/dynamic/buffer_dynamic_prepare.c
         src/buffer/chunked/buffer_chunked_create.c
+        src/buffer/chunked/buffer_chunked_writing_chunk.c
         src/buffer/chunked/buffer_chunked_clear.c
         src/buffer/chunked/buffer_chunked_resize.c
         src/buffer/chunked/buffer_chunked_shrink.c
         src/buffer/chunked/buffer_chunked_prepare.c
         src/buffer/chunked/buffer_chunked_commit.c
         src/buffer/chunked/buffer_chunked_data.c
+        src/buffer/chunked/buffer_chunked_make_contiguous.c
         src/buffer/chunked/buffer_chunked_consume.c
+        src/buffer/chunked/buffer_chunked_destroy_chunks.c
         src/buffer/chunked/buffer_chunked_destroy.c
         src/address/address_make.c
         src/address/address_version.c
-        src/address/address_is_equal.c
         src/address/address_as_string.c
+        src/address/address_is_equal.c
+        src/address/address_as_sockaddr.c
+        src/address/address_from_sockaddr.c
+        src/socket/socket_prepare.c
         $<$<NOT:$<PLATFORM_ID:Windows>>:
             src/socket/system/posix/socket_system_open.c
-            src/socket/system/posix/socket_system_non_blocking.c
-            src/socket/system/posix/socket_system_no_inheritance.c
-            src/socket/system/posix/socket_system_reuse_address.c
         >
         $<$<PLATFORM_ID:Windows>:
             src/socket/system/win32/socket_system_open.c
+        >
+        src/socket/system/socket_system_local_address.c
+        src/socket/system/socket_system_peer_address.c
+        src/socket/system/socket_system_await_connection.c
+        src/socket/system/socket_system_set_option.c
+        $<$<PLATFORM_ID:Darwin>:
+            src/socket/system/posix/socket_system_non_blocking.c
+            src/socket/system/posix/socket_system_no_inheritance.c
+        >
+        $<$<NOT:$<PLATFORM_ID:Windows>>:
+            src/socket/system/posix/socket_system_reuse_address.c
+        >
+        $<$<PLATFORM_ID:Windows>:
             src/socket/system/win32/socket_system_non_blocking.c
             src/socket/system/win32/socket_system_no_inheritance.c
             src/socket/system/win32/socket_system_reuse_address.c
         >
-        src/socket/system/socket_system_set_linger.c
         src/socket/system/socket_system_set_receive_buffer_size.c
         src/socket/system/socket_system_set_send_buffer_size.c
-        src/socket/system/socket_system_set_broadcast.c
-        src/socket/system/socket_system_pending_error.c
-        src/socket/system/socket_system_local_address.c
-        $<$<NOT:$<PLATFORM_ID:Windows>>:
-            src/socket/system/posix/socket_system_wait_for.c
-        >
-        $<$<PLATFORM_ID:Windows>:
-            src/socket/system/win32/socket_system_wait_for.c
-        >
         src/socket/system/socket_system_bind.c
         src/socket/system/socket_system_listen.c
         src/socket/system/socket_system_accept.c
         $<$<NOT:$<PLATFORM_ID:Windows>>:
             src/socket/system/posix/socket_system_connect.c
+        >
+        $<$<PLATFORM_ID:Windows>:
+            src/socket/system/win32/socket_system_connect.c
+        >
+        src/socket/system/socket_system_wait_for.c
+        $<$<NOT:$<PLATFORM_ID:Windows>>:
             src/socket/system/posix/socket_system_send_to.c
             src/socket/system/posix/socket_system_receive_from.c
         >
         $<$<PLATFORM_ID:Windows>:
-            src/socket/system/win32/socket_system_connect.c
             src/socket/system/win32/socket_system_send_to.c
             src/socket/system/win32/socket_system_receive_from.c
         >
         src/socket/system/socket_system_shutdown.c
+        src/socket/system/socket_system_abort.c
         $<$<NOT:$<PLATFORM_ID:Windows>>:
             src/socket/system/posix/socket_system_close.c
         >
@@ -163,21 +192,59 @@ target_sources(vmnl_net
             src/socket/system/win32/socket_system_close.c
         >
         src/socket/datagram/socket_datagram_create.c
-        src/socket/datagram/socket_datagram_bind.c
-        src/socket/datagram/socket_datagram_connect.c
+        src/socket/datagram/socket_datagram_handle.c
+        src/socket/datagram/socket_datagram_local_address.c
+        src/socket/datagram/socket_datagram_peer_address.c
         src/socket/datagram/socket_datagram_set_broadcast.c
         src/socket/datagram/socket_datagram_set_receive_buffer_size.c
         src/socket/datagram/socket_datagram_set_send_buffer_size.c
-        src/socket/datagram/socket_datagram_local_address.c
-        src/socket/datagram/socket_datagram_handle.c
+        src/socket/datagram/socket_datagram_set_receive_limit.c
+        src/socket/datagram/socket_datagram_bind.c
+        src/socket/datagram/socket_datagram_connect.c
         src/socket/datagram/socket_datagram_wait_for.c
         src/socket/datagram/socket_datagram_send.c
+        src/socket/datagram/socket_datagram_send_views.c
         src/socket/datagram/socket_datagram_send_to.c
+        src/socket/datagram/socket_datagram_send_to_views.c
         src/socket/datagram/socket_datagram_receive.c
+        src/socket/datagram/socket_datagram_receive_views.c
         src/socket/datagram/socket_datagram_receive_from.c
+        src/socket/datagram/socket_datagram_receive_from_views.c
         src/socket/datagram/socket_datagram_destroy.c
         src/socket/datagram/udp/socket_datagram_udp_create.c
         src/socket/datagram/udp/socket_datagram_udp_destroy.c
+        src/socket/stream/socket_stream_create.c
+        src/socket/stream/socket_stream_handle.c
+        src/socket/stream/socket_stream_local_address.c
+        src/socket/stream/socket_stream_peer_address.c
+        src/socket/stream/socket_stream_set_no_delay.c
+        src/socket/stream/socket_stream_set_keep_alive.c
+        src/socket/stream/socket_stream_set_receive_buffer_size.c
+        src/socket/stream/socket_stream_set_send_buffer_size.c
+        src/socket/stream/socket_stream_set_receive_limit.c
+        src/socket/stream/socket_stream_connect.c
+        src/socket/stream/socket_stream_wait_for.c
+        src/socket/stream/socket_stream_send.c
+        src/socket/stream/socket_stream_send_views.c
+        src/socket/stream/socket_stream_receive.c
+        src/socket/stream/socket_stream_receive_views.c
+        src/socket/stream/socket_stream_shutdown.c
+        src/socket/stream/socket_stream_abort.c
+        src/socket/stream/socket_stream_destroy.c
+        src/socket/stream/tcp/socket_stream_tcp_create.c
+        src/socket/stream/tcp/socket_stream_tcp_accept.c
+        src/socket/stream/tcp/socket_stream_tcp_wait_for.c
+        src/socket/stream/tcp/socket_stream_tcp_abort.c
+        src/socket/stream/tcp/socket_stream_tcp_destroy.c
+        src/socket/listener/socket_listener_create.c
+        src/socket/listener/socket_listener_handle.c
+        src/socket/listener/socket_listener_local_address.c
+        src/socket/listener/socket_listener_listen.c
+        src/socket/listener/socket_listener_accept.c
+        src/socket/listener/socket_listener_wait_for.c
+        src/socket/listener/socket_listener_destroy.c
+        src/socket/listener/tcp/socket_listener_tcp_create.c
+        src/socket/listener/tcp/socket_listener_tcp_destroy.c
     PUBLIC
         FILE_SET HEADERS
         BASE_DIRS include ${PROJECT_BINARY_DIR}/include
@@ -195,6 +262,8 @@ target_sources(vmnl_net
             include/vmnl/net/handle.h
             include/vmnl/net/socket.h
             include/vmnl/net/socket/datagram.h
+            include/vmnl/net/socket/stream.h
+            include/vmnl/net/socket/listener.h
 )
 
 set_target_properties(vmnl_net_options PROPERTIES INTERFACE_POSITION_INDEPENDENT_CODE ON)

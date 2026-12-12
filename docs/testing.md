@@ -6,14 +6,16 @@ Tests use [utest.h](https://github.com/sheredom/utest.h), fetched by CMake.
 
 ### Files
 
-- one file per public function, named like its source: `tests/buffer/buffer_prepare_tests.c`
-- the behavior of a single buffer type in a folder of its own: `tests/buffer/ring/buffer_ring_prepare_tests.c`
-- the behavior that only one platform can trigger in a `posix/` or `win32/` folder: `tests/socket/datagram/posix/socket_datagram_create_tests.c`
-- the helpers of a module in `tests/<module>/<module>_tests.h`, and every file listed in `tests/CMakeLists.txt`
-- the containers, like the list, and the pure internal functions whose cases no public function can trigger, like the error translation, tested through their internal header, the other internal functions through the public ones
+- one file per public function in `tests/api/`, named like its source: `tests/api/buffer/buffer_prepare_tests.c`
+- the behavior of a single buffer type in a folder of its own: `tests/api/buffer/ring/buffer_ring_prepare_tests.c`
+- the behavior that only one platform can trigger in a `posix/` or `win32/` folder: `tests/api/socket/datagram/posix/socket_datagram_create_tests.c`
+- the helpers of a module in `<module>_tests.h`, next to its tests, and every file listed in `tests/CMakeLists.txt`
+- the containers, like the list, and the pure internal functions whose cases no public function can trigger, like the error translation, tested through their internal header in `tests/internal/`, the other internal functions through the public ones
 - a test of an internal function that is not inline only builds with the static library, as the shared one hides the internal symbols
-- a mutant that no test can catch on Linux nor macOS, like a setting that both systems already apply, goes into `tools/equivalent_mutants.json` with its file, its original code, its replacement and the reason, which the review checks, as [decision 0013](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0013-mutation-testing.md) explains
-- no C library include, as `utest.h` brings it
+- a system failure that no real run gives, like setsockopt() on a socket just opened, tested in `tests/faults/` by making the call fail, on Linux with the static library only, as the [coverage exclusions](quality.md#coverage-exclusions) explain
+- a number of system calls that only a wrapper sees, like the polls of a wait, counted in `tests/faults/` too
+- a mutant that no test can catch on Linux nor macOS, like a setting that both systems already apply, goes into `tools/equivalent_mutants.json` with its file, a part of its source line, its original code, its replacement and the reason, which the review checks, as [decision 0013](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0013-mutation-testing.md) explains
+- no include of a C library header that `utest.h` already brings, like `<stdio.h>` or `<string.h>`
 
 ### Names
 
@@ -41,7 +43,7 @@ Tests use [utest.h](https://github.com/sheredom/utest.h), fetched by CMake.
 - a `VmnlNetError` set to `UINT32_MAX` first, to prove the function writes it
 - each test frees what it creates, and the `sanitize-address` preset checks it
 - a test that replaces the allocator restores it before its first `ASSERT`, or leaves it to its fixture, whose teardown runs even after a failure
-- a behavior shared by the types of a module is written once with `UTEST_I`, which runs it once per type, like the buffer types of `tests/buffer/buffer_tests.h`
+- a behavior shared by the types of a module is written once with `UTEST_I`, which runs it once per type, like the buffer types of `tests/api/buffer/buffer_tests.h`
 
 ```c
 BUFFER_FIXTURE_I(vmnl_net_buffer_consume, types, 16)

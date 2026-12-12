@@ -1,26 +1,25 @@
+#include "../../buffer/buffer_benchmarks.hpp"
 #include "socket_datagram_benchmarks.hpp"
 
 static void socket_datagram_receive(benchmark::State &state, const DatagramType &type)
 {
     Sockets sockets(state, type, 2);
-    std::vector<uint8_t> bytes(DATAGRAM_SIZE);
-    VmnlNetBufferView view = {};
+    Buffers buffers(state, VMNL_NET_BUFFER_FLAT, VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE, DATAGRAM_BATCH);
     VmnlNetError error;
 
-    view.data = bytes.data();
-    view.size = (VmnlNetBufferViewSize) bytes.size();
     if (sockets.bind(state) == false || vmnl_net_socket_datagram_connect(sockets[1], &sockets.address(0), NULL) == false) {
         return;
     }
     for (auto _ : state) {
         state.PauseTiming();
+        buffers.clear();
         if (sockets.send_to(state, 0, sockets.address(1), (size_t) state.range(0), DATAGRAM_BATCH) == false) {
             break;
         }
         state.ResumeTiming();
         for (size_t it = 0; it < DATAGRAM_BATCH; it++) {
             do {
-                vmnl_net_socket_datagram_receive(sockets[1], &view, 1, &error);
+                vmnl_net_socket_datagram_receive(sockets[1], buffers[it], &error);
             } while (error == VMNL_NET_EAGAIN);
         }
     }

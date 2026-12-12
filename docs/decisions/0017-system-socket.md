@@ -46,3 +46,9 @@ A socket that `accept()` returns still goes through `SetHandleInformation()`, as
 - A buffer size of 0 fails with `VMNL_NET_EINVAL`. macOS refused it, while Linux took its minimum and Windows no buffer.
 - An unbound socket gives the wildcard address of its version with port 0, where Windows failed with WSAEINVAL.
 - The [research log](../watch.md) gives the sources and the tests.
+
+**Revised on December 12, 2026**
+
+- The system socket no longer checks the broadcast address 255.255.255.255, a wildcard remote address, port 0 or the local address of an unbound socket, as [decision 0024](0024-behaviours-across-systems.md) explains. It keeps no broadcast flag, and these calls get the answer of the system, which the headers of the datagram, stream and listener sockets list.
+- A buffer size of 0 still fails with `VMNL_NET_EINVAL`.
+- Linux accepts with `accept4()` and `SOCK_NONBLOCK | SOCK_CLOEXEC`, in one system call instead of three. macOS copies `O_NONBLOCK` from the listening socket at `accept()`, as `accept_nocancel()` in `bsd/kern/uipc_syscalls.c` of XNU shows, so only `FD_CLOEXEC` is set after it.

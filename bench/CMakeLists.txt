@@ -58,27 +58,60 @@ target_sources(vmnl_net_benchmarks
     buffer/buffer_prepare_benchmarks.cpp
     buffer/buffer_commit_benchmarks.cpp
     buffer/buffer_data_benchmarks.cpp
+    buffer/buffer_find_benchmarks.cpp
+    buffer/buffer_make_contiguous_benchmarks.cpp
     buffer/buffer_consume_benchmarks.cpp
     buffer/buffer_destroy_benchmarks.cpp
     buffer/buffer_cycle_benchmarks.cpp
     address/address_make_benchmarks.cpp
     address/address_version_benchmarks.cpp
-    address/address_is_equal_benchmarks.cpp
     address/address_as_string_benchmarks.cpp
+    address/address_is_equal_benchmarks.cpp
     socket/datagram/socket_datagram_create_benchmarks.cpp
-    socket/datagram/socket_datagram_bind_benchmarks.cpp
-    socket/datagram/socket_datagram_connect_benchmarks.cpp
+    socket/datagram/socket_datagram_handle_benchmarks.cpp
+    socket/datagram/socket_datagram_local_address_benchmarks.cpp
+    socket/datagram/socket_datagram_peer_address_benchmarks.cpp
     socket/datagram/socket_datagram_set_broadcast_benchmarks.cpp
     socket/datagram/socket_datagram_set_receive_buffer_size_benchmarks.cpp
     socket/datagram/socket_datagram_set_send_buffer_size_benchmarks.cpp
-    socket/datagram/socket_datagram_local_address_benchmarks.cpp
-    socket/datagram/socket_datagram_handle_benchmarks.cpp
+    socket/datagram/socket_datagram_set_receive_limit_benchmarks.cpp
+    socket/datagram/socket_datagram_bind_benchmarks.cpp
+    socket/datagram/socket_datagram_connect_benchmarks.cpp
     socket/datagram/socket_datagram_wait_for_benchmarks.cpp
     socket/datagram/socket_datagram_send_benchmarks.cpp
+    socket/datagram/socket_datagram_send_views_benchmarks.cpp
     socket/datagram/socket_datagram_send_to_benchmarks.cpp
+    socket/datagram/socket_datagram_send_to_views_benchmarks.cpp
     socket/datagram/socket_datagram_receive_benchmarks.cpp
+    socket/datagram/socket_datagram_receive_views_benchmarks.cpp
     socket/datagram/socket_datagram_receive_from_benchmarks.cpp
+    socket/datagram/socket_datagram_receive_from_views_benchmarks.cpp
     socket/datagram/socket_datagram_destroy_benchmarks.cpp
+    socket/stream/socket_stream_create_benchmarks.cpp
+    socket/stream/socket_stream_handle_benchmarks.cpp
+    socket/stream/socket_stream_local_address_benchmarks.cpp
+    socket/stream/socket_stream_peer_address_benchmarks.cpp
+    socket/stream/socket_stream_set_no_delay_benchmarks.cpp
+    socket/stream/socket_stream_set_keep_alive_benchmarks.cpp
+    socket/stream/socket_stream_set_receive_buffer_size_benchmarks.cpp
+    socket/stream/socket_stream_set_send_buffer_size_benchmarks.cpp
+    socket/stream/socket_stream_set_receive_limit_benchmarks.cpp
+    socket/stream/socket_stream_connect_benchmarks.cpp
+    socket/stream/socket_stream_wait_for_benchmarks.cpp
+    socket/stream/socket_stream_send_benchmarks.cpp
+    socket/stream/socket_stream_send_views_benchmarks.cpp
+    socket/stream/socket_stream_receive_benchmarks.cpp
+    socket/stream/socket_stream_receive_views_benchmarks.cpp
+    socket/stream/socket_stream_shutdown_benchmarks.cpp
+    socket/stream/socket_stream_abort_benchmarks.cpp
+    socket/stream/socket_stream_destroy_benchmarks.cpp
+    socket/listener/socket_listener_create_benchmarks.cpp
+    socket/listener/socket_listener_handle_benchmarks.cpp
+    socket/listener/socket_listener_local_address_benchmarks.cpp
+    socket/listener/socket_listener_listen_benchmarks.cpp
+    socket/listener/socket_listener_accept_benchmarks.cpp
+    socket/listener/socket_listener_wait_for_benchmarks.cpp
+    socket/listener/socket_listener_destroy_benchmarks.cpp
 )
 
 target_link_libraries(vmnl_net_benchmarks

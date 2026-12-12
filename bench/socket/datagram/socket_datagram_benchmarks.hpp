@@ -6,7 +6,6 @@
 #ifndef VMNL_NET_SOCKET_DATAGRAM_BENCHMARKS_HPP
 #define VMNL_NET_SOCKET_DATAGRAM_BENCHMARKS_HPP
 
-#include <vmnl/net/clock.h>
 #include <vmnl/net/context.h>
 #include <vmnl/net/socket/datagram.h>
 
@@ -122,8 +121,8 @@ class Sockets {
         view.data = bytes.data();
         view.size = (VmnlNetBufferViewSize) nbytes;
         for (size_t it = 0; it < ndatagrams; it++) {
-            if (vmnl_net_socket_datagram_send_to(sockets[index], &address, &view, 1, NULL) != nbytes) {
-                state.SkipWithError("vmnl_net_socket_datagram_send_to() failed");
+            if (vmnl_net_socket_datagram_send_to_views(sockets[index], &address, &view, 1, NULL) != nbytes) {
+                state.SkipWithError("vmnl_net_socket_datagram_send_to_views() failed");
                 return false;
             }
         }
@@ -147,9 +146,9 @@ class Sockets {
         view.size = (VmnlNetBufferViewSize) bytes.size();
         for (size_t it = 0; it < ndatagrams; it++) {
             (void) vmnl_net_socket_datagram_wait_for(sockets[index], VMNL_NET_SOCKET_READABLE, DATAGRAM_TIMEOUT, NULL);
-            vmnl_net_socket_datagram_receive_from(sockets[index], &view, 1, &address, &error);
+            vmnl_net_socket_datagram_receive_from_views(sockets[index], &view, 1, &address, &error);
             if (error != VMNL_NET_SUCCESS) {
-                state.SkipWithError("vmnl_net_socket_datagram_receive_from() failed");
+                state.SkipWithError("vmnl_net_socket_datagram_receive_from_views() failed");
                 return false;
             }
         }

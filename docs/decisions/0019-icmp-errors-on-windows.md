@@ -38,3 +38,8 @@ The sources and the tests are in the [research log](../watch.md).
 - A send never reports a port unreachable. Windows only reports it at the receive, while macOS and Linux also report it at the next send of a connected socket, which then sends nothing.
 - On POSIX, a send that draws `ECONNREFUSED` sends the datagram again, and the system socket keeps the refusal in a flag for the next receive, which reports it first. A wait reports the socket ready at once while the flag is set.
 - A refusal pending before a connect to another peer stays for the next receive. Linux and Windows keep it across the connect, while macOS reports it at the connect, which connects anyway and keeps it in the flag. Clearing it was rejected, as Windows only drops it at a receive, which would also drop the datagrams waiting.
+
+**Revised on December 12, 2026**
+
+- A send no longer sends the datagram again after `ECONNREFUSED`, and the system socket keeps no refusal flag, as [decision 0024](0024-behaviours-across-systems.md) explains. On POSIX, the next send of a connected socket gives the refusal and sends nothing, while Windows gives it at the receive only.
+- A refusal pending before a connect to another peer fails that connect on macOS, which connects the socket anyway, and stays for a later call on Linux and Windows.

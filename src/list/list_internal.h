@@ -178,11 +178,7 @@ struct VmnlNetListLink {
  * \brief Initializes a list, or a link outside any list.
  * \param head Head of the list, or a link.
  */
-static inline void vmnl_net_list_init(struct VmnlNetListLink *head)
-{
-    head->prev = head;
-    head->next = head;
-}
+void vmnl_net_list_init(struct VmnlNetListLink *head);
 
 /**
  * \brief Checks whether a list is empty.
@@ -199,15 +195,7 @@ static inline bool vmnl_net_list_is_empty(const struct VmnlNetListLink *head)
  * \param head Head of the list.
  * \return Number of links, \p head excluded.
  */
-static inline size_t vmnl_net_list_size(const struct VmnlNetListLink *head)
-{
-    size_t size = 0;
-
-    for (const struct VmnlNetListLink *link = head->next; link != head; link = link->next) {
-        size++;
-    }
-    return size;
-}
+size_t vmnl_net_list_size(const struct VmnlNetListLink *head);
 
 /**
  * \brief Inserts a link after another one.
@@ -215,13 +203,7 @@ static inline size_t vmnl_net_list_size(const struct VmnlNetListLink *head)
  * \param link Link to insert.
  * \attention \p link **MUST** not be in a list, as its neighbours would keep pointing to it, corrupting that list.
  */
-static inline void vmnl_net_list_insert_after(struct VmnlNetListLink *position, struct VmnlNetListLink *link)
-{
-    link->prev = position;
-    link->next = position->next;
-    position->next->prev = link;
-    position->next = link;
-}
+void vmnl_net_list_insert_after(struct VmnlNetListLink *position, struct VmnlNetListLink *link);
 
 /**
  * \brief Inserts a link before another one.
@@ -229,13 +211,7 @@ static inline void vmnl_net_list_insert_after(struct VmnlNetListLink *position, 
  * \param link Link to insert.
  * \attention \p link **MUST** not be in a list, as its neighbours would keep pointing to it, corrupting that list.
  */
-static inline void vmnl_net_list_insert_before(struct VmnlNetListLink *position, struct VmnlNetListLink *link)
-{
-    link->prev = position->prev;
-    link->next = position;
-    position->prev->next = link;
-    position->prev = link;
-}
+void vmnl_net_list_insert_before(struct VmnlNetListLink *position, struct VmnlNetListLink *link);
 
 /**
  * \brief Inserts a link at the front of a list.
@@ -265,12 +241,7 @@ static inline void vmnl_net_list_push_back(struct VmnlNetListLink *head, struct 
  * \attention \p link **MUST** be in a list or initialized with vmnl_net_list_init(), as its pointers are dereferenced.
  * \remark \p link then links to itself, like an empty list, so removing it again does nothing.
  */
-static inline void vmnl_net_list_remove(struct VmnlNetListLink *link)
-{
-    link->prev->next = link->next;
-    link->next->prev = link->prev;
-    vmnl_net_list_init(link);
-}
+void vmnl_net_list_remove(struct VmnlNetListLink *link);
 
 /**
  * \brief Moves every link of a list to the end of another one, in O(1).
@@ -282,14 +253,7 @@ static inline void vmnl_net_list_remove(struct VmnlNetListLink *link)
  * vmnl_net_list_splice(&connected, &waiting); // connected: alice, bob, carol; waiting: empty
  * \endcode
  */
-static inline void vmnl_net_list_splice(struct VmnlNetListLink *head, struct VmnlNetListLink *other)
-{
-    other->next->prev = head->prev;
-    head->prev->next = other->next;
-    other->prev->next = head;
-    head->prev = other->prev;
-    vmnl_net_list_init(other);
-}
+void vmnl_net_list_splice(struct VmnlNetListLink *head, struct VmnlNetListLink *other);
 
 /**
  * \brief Moves the first link of a list to its end, in O(1).
@@ -300,13 +264,7 @@ static inline void vmnl_net_list_splice(struct VmnlNetListLink *head, struct Vmn
  * vmnl_net_list_rotate_left(&clients); // alice, bob, carol becomes bob, carol, alice
  * \endcode
  */
-static inline void vmnl_net_list_rotate_left(struct VmnlNetListLink *head)
-{
-    struct VmnlNetListLink *first = head->next;
-
-    vmnl_net_list_remove(first);
-    vmnl_net_list_push_back(head, first);
-}
+void vmnl_net_list_rotate_left(struct VmnlNetListLink *head);
 
 #ifdef __cplusplus
 }

@@ -1,16 +1,15 @@
-#include "error/error_internal.h"
-#include "socket/datagram/socket_datagram_internal.h"
 #include "socket/datagram/udp/socket_datagram_udp_internal.h"
 
 static const struct VmnlNetSocketDatagramOps vmnl_net_socket_datagram_udp_ops = {
     .create = vmnl_net_socket_datagram_udp_create,
-    .bind = vmnl_net_socket_datagram_udp_bind,
-    .connect = vmnl_net_socket_datagram_udp_connect,
+    .handle = vmnl_net_socket_datagram_udp_handle,
+    .local_address = vmnl_net_socket_datagram_udp_local_address,
+    .peer_address = vmnl_net_socket_datagram_udp_peer_address,
     .set_broadcast = vmnl_net_socket_datagram_udp_set_broadcast,
     .set_receive_buffer_size = vmnl_net_socket_datagram_udp_set_receive_buffer_size,
     .set_send_buffer_size = vmnl_net_socket_datagram_udp_set_send_buffer_size,
-    .local_address = vmnl_net_socket_datagram_udp_local_address,
-    .handle = vmnl_net_socket_datagram_udp_handle,
+    .bind = vmnl_net_socket_datagram_udp_bind,
+    .connect = vmnl_net_socket_datagram_udp_connect,
     .wait_for = vmnl_net_socket_datagram_udp_wait_for,
     .send_to = vmnl_net_socket_datagram_udp_send_to,
     .receive_from = vmnl_net_socket_datagram_udp_receive_from,

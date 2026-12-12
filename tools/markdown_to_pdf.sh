@@ -50,8 +50,9 @@ for file; do
     name=$(basename "$file" .md)
     title=$(sed -n 's/^# //p' "$path" | head -n 1)
     folder=$(dirname "${path#"$ROOT"/}")
+    page=$(mktemp -d "$WORK/page.XXXXXX")
 
-    sed -E "s#\]\(([^)\#:][^):]*)\)#](https://github.com/VMNL/vmnl-net/blob/main/$folder/\1)#g" "$path" > "$WORK/$name.md"
+    sed -E "s#\]\(([^)\#:][^):]*)\)#](https://github.com/VMNL/vmnl-net/blob/main/$folder/\1)#g" "$path" > "$page/page.md"
     {
         echo "@page {"
         echo "    margin: 2cm 1.5cm;"
@@ -60,20 +61,20 @@ for file; do
         echo "    @bottom-center { content: \"Page \" counter(page) \" of \" counter(pages); $STYLE }"
         echo "}"
         echo "hr.footer, address.footer { display: none; }"
-    } > "$WORK/$name.css"
+    } > "$page/page.css"
     {
         cat "$DOXYFILE"
-        echo "INPUT = $WORK/$name.md"
+        echo "INPUT = $page/page.md"
         echo "EXCLUDE ="
-        echo "USE_MDFILE_AS_MAINPAGE = $WORK/$name.md"
-        echo "OUTPUT_DIRECTORY = $WORK/$name"
+        echo "USE_MDFILE_AS_MAINPAGE = $page/page.md"
+        echo "OUTPUT_DIRECTORY = $page"
         echo "GENERATE_TREEVIEW = NO"
         echo "DISABLE_INDEX = YES"
         echo "SEARCHENGINE = NO"
         echo "WARN_AS_ERROR = NO"
-        echo "WARN_LOGFILE = $WORK/$name.log"
-        echo "HTML_EXTRA_STYLESHEET += $WORK/$name.css"
+        echo "WARN_LOGFILE = $page/page.log"
+        echo "HTML_EXTRA_STYLESHEET += $page/page.css"
     } | (cd "$ROOT" && doxygen -)
-    "$CHROME" --headless=new --disable-gpu --no-sandbox --no-pdf-header-footer --virtual-time-budget=10000 --print-to-pdf="$PDF/$name.pdf" "file://$WORK/$name/html/index.html" 2> /dev/null
+    "$CHROME" --headless=new --disable-gpu --no-sandbox --no-pdf-header-footer --virtual-time-budget=10000 --print-to-pdf="$PDF/$name.pdf" "file://$page/html/index.html" 2> /dev/null
     echo "$PDF/$name.pdf"
 done

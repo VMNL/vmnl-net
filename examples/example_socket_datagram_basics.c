@@ -8,7 +8,6 @@ int main(void)
 {
     //! [create_context]
     VmnlNetError error;
-    // On Windows, the context starts the sockets, so it comes first and outlives them.
     VmnlNetContext *context = vmnl_net_context_create(&error);
 
     if (context == NULL) {
@@ -21,7 +20,11 @@ int main(void)
     VmnlNetAddress address;
 
     // VMNL_NET_ADDRESS_ANY_PORT lets the system choose a free port.
-    vmnl_net_address_make("127.0.0.1", VMNL_NET_ADDRESS_ANY_PORT, &address, NULL);
+    if (vmnl_net_address_make("127.0.0.1", VMNL_NET_ADDRESS_ANY_PORT, &address, &error) == false) {
+        fprintf(stderr, "%s\n", vmnl_net_error_as_string(error));
+        vmnl_net_context_destroy(context);
+        return 1;
+    }
 
     // The type picks UDP, and the address picks IPv4 or IPv6.
     VmnlNetSocketDatagram *receiver = vmnl_net_socket_datagram_create(VMNL_NET_SOCKET_DATAGRAM_UDP, vmnl_net_address_version(&address), &error);
@@ -32,7 +35,8 @@ int main(void)
         return 1;
     }
 
-    // Binding gives the receiver an address. We then retrieve the port the system chose.
+    // Binding gives the receiver an address that the sender can reach.
+    // We then read the port the system chose, which the sender needs.
     if (vmnl_net_socket_datagram_bind(receiver, &address, &error) == false || vmnl_net_socket_datagram_local_address(receiver, &address, &error) == false) {
         fprintf(stderr, "%s\n", vmnl_net_error_as_string(error));
         vmnl_net_socket_datagram_destroy(receiver);
@@ -48,7 +52,7 @@ int main(void)
     VmnlNetSocketDatagram *sender = vmnl_net_socket_datagram_create(VMNL_NET_SOCKET_DATAGRAM_UDP, vmnl_net_address_version(&address), &error);
 
     // A datagram is sent whole or not at all.
-    if (sender == NULL || vmnl_net_socket_datagram_send_to(sender, &address, &view, 1, &error) == 0) {
+    if (sender == NULL || vmnl_net_socket_datagram_send_to_views(sender, &address, &view, 1, &error) == 0) {
         fprintf(stderr, "%s\n", vmnl_net_error_as_string(error));
         vmnl_net_socket_datagram_destroy(sender);
         vmnl_net_socket_datagram_destroy(receiver);
@@ -61,9 +65,10 @@ int main(void)
     uint8_t bytes[512];
     VmnlNetAddress peer;
 
-    view = (VmnlNetBufferView) {.data = bytes, .size = 512};
+    view = (VmnlNetBufferView) {.data = bytes, .size = sizeof bytes};
 
     // The socket never blocks, so we wait for the datagram, for one second at most.
+    // VMNL_NET_CLOCK_INF would wait without limit.
     if (vmnl_net_socket_datagram_wait_for(receiver, VMNL_NET_SOCKET_READABLE, VMNL_NET_NANOSECONDS_PER_SECOND, &error) != VMNL_NET_SOCKET_READABLE) {
         fprintf(stderr, "%s\n", vmnl_net_error_as_string(error));
         vmnl_net_socket_datagram_destroy(sender);
@@ -72,7 +77,7 @@ int main(void)
         return 1;
     }
 
-    size_t nbytes = vmnl_net_socket_datagram_receive_from(receiver, &view, 1, &peer, &error);
+    size_t nbytes = vmnl_net_socket_datagram_receive_from_views(receiver, &view, 1, &peer, &error);
 
     if (error != VMNL_NET_SUCCESS) {
         fprintf(stderr, "%s\n", vmnl_net_error_as_string(error));

@@ -6,19 +6,21 @@ Everyone taking part in the project follows the [Code of Conduct](CODE_OF_CONDUC
 
 - [Build](docs/build.md): the requirements and the presets that build, test, measure and document the library
 - [Conventions](docs/conventions.md): the names, the files, the errors, the Doxygen comments and the rules clang-format and clang-tidy do not check
-- [Quality](docs/quality.md): the checks of the CI, the changes they stopped, the clang-tidy rules and the technical debt
+- [Quality](docs/quality.md): the checks and the workflows of the CI, the changes they stopped, the clang-tidy rules and the technical debt
 - [Testing](docs/testing.md): the tests and the benchmarks
 
 ## Layout
 
 - `include/vmnl/net/`: the public headers, one per module
 - `src/<module>/`: the sources and the private header of the module
-- `tests/<module>/`: the tests of each module
+- `tests/api/<module>/`: the tests of the public functions of each module
+- `tests/internal/<module>/`: the tests of the containers and the pure internal functions
+- `tests/faults/`: the tests of the system failures that no real run gives
 - `bench/`: the benchmarks of each module
 - `examples/`: the examples of the modules
 - `docs/`: the guides, the references, the research log, the architecture and the decision records
 - `cmake/`: the CMake modules and the pkg-config template
-- `tools/`: the scripts that compare the benchmarks and print the docs to PDF
+- `tools/`: the scripts that compare and plot the benchmarks, merge, summarize and check the mutation reports, and print the docs to PDF, with the list of the reviewed equivalent mutants
 - `.github/`: the workflows and the Dependabot configuration
 - `.githooks/`: the hook that checks the commit messages
 

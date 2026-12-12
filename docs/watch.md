@@ -75,6 +75,20 @@ The docs of Microsoft say that a socket from accept() has the same properties as
 - What it changes: An accepted socket is not inheritable when its listener was created with WSA_FLAG_NO_HANDLE_INHERIT. In a test on Windows 11, the IPv4 and IPv6 sockets accepted by such a listener kept its flag
 - What I did: Kept SetHandleInformation() after accept(), as [decision 0017](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0017-system-socket.md) explains, since Microsoft does not document the behavior and Wine differs
 
+## accept() and its flags on Linux and macOS
+
+> December 12, 2026
+
+- Status: Tested
+- Source: [accept(2)](https://man7.org/linux/man-pages/man2/accept.2.html) of Linux, the man page accept(2) of macOS, and `accept_nocancel()` in [bsd/kern/uipc_syscalls.c](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/uipc_syscalls.c) of XNU
+
+#### Subject
+
+accept(2) of Linux says that the new socket does not inherit file status flags such as O_NONBLOCK from the listening socket, unlike BSD, and accept4() sets O_NONBLOCK and FD_CLOEXEC with SOCK_NONBLOCK and SOCK_CLOEXEC. The man page of macOS only says that the new socket has the same properties. XNU copies the file flags of the listening socket to the new descriptor, O_NONBLOCK included, and a test on macOS showed that the accepted socket keeps O_NONBLOCK and lacks FD_CLOEXEC.
+
+- What it changes: An accept took three system calls on Linux, and made non-blocking a socket that already was on macOS
+- What I did: Linux accepts with accept4(), and macOS only sets FD_CLOEXEC after accept(), as [decision 0017](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0017-system-socket.md) records
+
 ## Broadcasts and connected sends on Linux, macOS and Windows
 
 > November 27, 2026
@@ -88,6 +102,95 @@ The three docs say that connecting a datagram socket to a broadcast address with
 
 - What it changes: The same program could broadcast on Windows and fail on Linux, and a send to an address on a connected socket worked on two systems out of three
 - What I did: The wrapper refuses 255.255.255.255, mapped or not, without the option, and an address on a connected socket, on every system, as decisions [0017](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0017-system-socket.md) and [0018](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0018-sends-and-receives.md) explain. Linux also refused the directed broadcast address 172.17.255.255 of a Docker network, at the connection and at the send, which the wrapper leaves to the system
+- Revised on December 12, 2026: The wrapper no longer refuses 255.255.255.255 without the option, so a connect or a send to it gets the answer of the system, as [decision 0024](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0024-behaviours-across-systems.md) explains. It still refuses an address on a connected socket
+- Revised on December 13, 2026: The macOS runners of GitHub refused every broadcast with EHOSTUNREACH, or EPIPE once connected, so the tests check only that the send fails, as [decision 0027](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0027-tests-of-answers-that-change.md) explains
+
+## Stream sockets on Linux, macOS and Windows
+
+> December 2, 2026
+
+- Status: Tested
+- Source: tests on Linux, macOS and Windows, and [getsockopt](https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-getsockopt) and [WSARecvFrom](https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsarecvfrom) in the docs of Microsoft
+
+#### Subject
+
+A test connected TCP sockets on loopback without blocking. A connect to a closed port started with EINPROGRESS, or WSAEWOULDBLOCK on Windows, which then reported the refusal after about 2 seconds. SO_ERROR gave ECONNREFUSED, and a second read gave it again on Windows only. A send at that point, without reading SO_ERROR, failed with EPIPE on macOS, ECONNREFUSED on Linux and WSAENOTCONN on Windows. On a socket never connected, a send failed with EPIPE on Linux and a receive with WSAEINVAL on Windows, while the other systems gave ENOTCONN. A second shutdown for sending failed with ENOTCONN on macOS only, and a shutdown after a reset from the peer failed with ENOTCONN on Linux and macOS, while Windows succeeded. Right after connect(), getpeername() gave ENOTCONN on macOS 500 times out of 500, while Linux had already completed the connection, and a send then failed with ENOTCONN on macOS.
+
+- What it changes: The same program got a different error on each system for these cases, and a failed connection kept its error on Windows only
+- What I did: The next send, receive, shutdown or read of the pending error completes the connection, gives EAGAIN until then and the error of a failed connection once, and the wrapper gives one result on every system for the other cases, as [decision 0022](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0022-stream-sockets.md) explains
+- Revised on December 12, 2026: The wait for VMNL_NET_SOCKET_STREAM_CONNECTED completes the connection and gives its result. The wrapper only checks the shutdown and the connect of a socket seen connected, and the other cases give the answer of the system, which the header of the stream sockets lists, as [decision 0022](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0022-stream-sockets.md) now records
+
+## Stream connections around a failure on Linux, macOS and Windows
+
+> December 12, 2026
+
+- Status: Tested
+- Source: tests on Linux, macOS and Windows, and [shutdown](https://learn.microsoft.com/en-us/windows/win32/api/winsock/nf-winsock-shutdown) in the docs of Microsoft
+
+#### Subject
+
+A shutdown during a connection abandoned the connection on Linux, made the next wait fail with ENOTCONN on macOS, and failed on Windows. After a failed connection, a new connect started a new connection on Windows, failed with EINVAL on macOS, and failed once with ECONNABORTED on Linux, which then started a new connection. A reset of the peer between the end of the connection and the wait made the wait fail with ECONNRESET on POSIX, as it reads SO_ERROR, while Windows reported the connection, then the reset at the next call. A connect on a socket connected then reset started a new connection on Linux, gave the reset then EINVAL on macOS, and EISCONN on Windows. A connection that the system gave up on gave ETIMEDOUT at each wait on Windows.
+
+- What it changes: A loop that waits or connects again behaved differently on each system
+- What I did: A shutdown fails with ENOTCONN on a socket neither accepted nor seen connected, a connect on a socket seen connected fails with EISCONN on POSIX, a wait whose timeout expires gives EAGAIN, and the other cases stay documented, as [decision 0022](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0022-stream-sockets.md) records
+- Revised on December 13, 2026: macOS 26.7.3 gave EISCONN to a new connect after a refused connection, so the tests check only that it fails, as [decision 0027](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0027-tests-of-answers-that-change.md) explains
+
+## Listening sockets on Linux, macOS and Windows
+
+> December 2, 2026
+
+- Status: Tested
+- Source: tests on Linux, macOS and Windows, and [Using SO_REUSEADDR and SO_EXCLUSIVEADDRUSE](https://learn.microsoft.com/en-us/windows/win32/winsock/using-so-reuseaddr-and-so-exclusiveaddruse) in the docs of Microsoft
+
+#### Subject
+
+A test bound a listener again to a port whose server connection waited in TIME_WAIT. Linux accepted it only when the old and the new socket both had SO_REUSEADDR, macOS when the new one had it, and Windows always, whatever the options. A second listener on a port already listening failed everywhere, except on Windows when both sockets had SO_REUSEADDR, and SO_EXCLUSIVEADDRUSE refused it while still allowing the TIME_WAIT case. A listen() on a socket never bound succeeded on Linux and macOS, on a port the system chose, and failed with WSAEINVAL on Windows.
+
+- What it changes: A server could restart at once on Windows and fail for a minute on Linux, and a listener without a bind behaved differently on each system
+- What I did: The listener sets the option at its creation and binds inside its listen, as [decision 0021](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0021-listener-sockets.md) explains
+- Revised on December 12, 2026: A second listener on a port already listening also succeeds on macOS for a specific address and the wildcard of the same version, and for an IPv6 wildcard on the port of an IPv4 wildcard, as the tests ending in `_except_on_macos` show
+
+## Accept without a free descriptor on Linux and macOS
+
+> December 12, 2026
+
+- Status: Tested
+- Source: tests on Linux and macOS, and `uv__emfile_trick()` in `src/unix/stream.c` of libuv
+
+#### Subject
+
+An accept without a free descriptor failed with `EMFILE` on Linux and macOS. Linux kept the connection in the queue, so the listener stayed readable, and a loop that waits then accepts used the processor until a descriptor came free. macOS closed the connection, and the client received the end of the stream. Windows has no limit of descriptors for each process, so no test reaches the case there.
+
+- What it changes: A server out of descriptors spins on Linux and drops the connection on macOS
+- What I did: The accept gives `VMNL_NET_EMFILE`, and the header of the listener sockets states both behaviours, as [decision 0024](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0024-behaviours-across-systems.md) keeps this rare condition of the system documented. A spare descriptor, as libuv keeps, would cost one descriptor for each listener
+
+## Stream connections to the socket itself on Linux, macOS and Windows
+
+> December 12, 2026
+
+- Status: Tested
+- Source: tests on Linux, macOS and Windows, and `doDialTCPProto()` in `src/net/tcpsock_posix.go` of Go
+
+#### Subject
+
+A test connected TCP sockets to a closed port of 127.0.0.1, with a local port chosen by the system, until one connected. Linux connected a socket to itself after 25,835 attempts on the even port 50000, and never in 40,000 attempts on the odd port 50001, as it picks even ports for a connection. Windows picks its ports in turn, so it connected a socket to itself after 14,627 attempts on port 55001, then at the first attempt on port 55002. macOS never did in 60,000 attempts for each of two ports. Go detects this case and connects again, twice at most.
+
+- What it changes: A client that retries a connection to a local server not yet started can end up connected to itself, and receive its own bytes
+- What I did: The header of the stream sockets states the case and that a listening port outside the range of ports that the system picks avoids it, as [decision 0024](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0024-behaviours-across-systems.md) keeps rare conditions of the system documented
+
+## Answers of macOS 26.7.3 on the runners of GitHub
+
+> December 13, 2026
+
+- Status: Tested
+- Source: a probe of raw system calls on the runners `macos-26` and `macos-26-intel`, compared with a local Mac on macOS 26.5.1, and three runs of the tests that failed
+
+#### Subject
+
+Seven tests failed on the macOS runners only. After a refused connection, a new connect gave EISCONN on macOS 26.7.3, whether a call read the error or not, where macOS 26.5.1 gave ECONNREFUSED then EINVAL. A broadcast to 255.255.255.255 failed with EHOSTUNREACH even with SO_BROADCAST, and a send on a socket connected to it failed with EPIPE, where a local Mac gave EACCES without the option. A wait for the connection on a socket whose send buffer was full saw room come back in 3 runs of 3 on arm64 over IPv6, and in 3 runs of 6 on x86-64. macOS grew the send buffer on its own, from 147 KiB up to 409 KiB on a local Mac, and fixed buffer sizes made room come back in almost every fill.
+
+- What it changes: A test that checks the exact answer of the system fails on a new version or another network, while the library did not change
+- What I did: The tests check only the success or the failure of these calls, and the test of the full send buffer is removed, as [decision 0027](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0027-tests-of-answers-that-change.md) explains
 
 ## Datagram inputs that the systems treat differently
 
@@ -98,10 +201,11 @@ The three docs say that connecting a datagram socket to a broadcast address with
 
 #### Subject
 
-A test sent the same inputs through raw system calls on the three systems. A wildcard remote address connected on Linux and macOS and failed on Windows, and a send to it reached the host on Linux, failed with EHOSTUNREACH on macOS and with WSAEADDRNOTAVAIL on Windows. Port 0 failed on macOS only. A buffer size of 0 failed on macOS only. More than 1024 views failed on Linux and macOS only. A receive or getsockname() on an unbound socket failed with WSAEINVAL on Windows only. No connect failed with the same error on the three systems, the closest being a link-local address on an unknown interface, with EINVAL on macOS and ENETUNREACH on Linux and Windows.
+A test sent the same inputs through raw system calls on the three systems. A wildcard remote address connected on Linux and macOS and failed on Windows, and a send to it reached the host on Linux, failed with EHOSTUNREACH on macOS and with WSAEADDRNOTAVAIL on Windows. Port 0 failed on macOS only. A buffer size of 0 failed on macOS only. More than 1024 views failed on Linux and macOS only. A receive or getsockname() on an unbound socket failed with WSAEINVAL on Windows only. No connect failed with the same error on the three systems, the closest being a link-local address on an unknown interface, with EINVAL on macOS and ENETUNREACH on Linux and Windows. The largest datagram sent on loopback was 9216 bytes on macOS, its default send buffer, and 65507 bytes over IPv4 and 65527 over IPv6 elsewhere, where macOS also sent 65528 bytes over IPv6 and lost them. A send buffer of 65527 bytes was the smallest that let macOS reach both limits.
 
 - What it changes: The same program behaved differently on each system for these inputs
 - What I did: The wrapper checks them itself and gives one result on every system, as decisions [0017](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0017-system-socket.md) and [0018](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0018-sends-and-receives.md) record
+- Revised on December 12, 2026: The wrapper no longer checks the wildcard address, port 0, the local address of an unbound socket nor the size of an IPv6 datagram, which get the answer of the system, as [decision 0024](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0024-behaviours-across-systems.md) explains. It still refuses a buffer size of 0 and more than 1024 views, with VMNL_NET_EINVAL, and gives VMNL_NET_EAGAIN for a receive on an unbound socket
 
 ## ECONNREFUSED on UDP sockets
 
@@ -116,6 +220,7 @@ udp(7) lets a send or a receive of a UDP socket fail with ECONNREFUSED after an 
 
 - What it changes: The same program saw a refusal at a send on POSIX and at a receive on Windows, and a reconnect after a refusal failed on macOS only
 - What I did: A send or a connect of POSIX that draws the refusal is done again, and the next receive reports it, as [decision 0019](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0019-icmp-errors-on-windows.md) explains
+- Revised on December 12, 2026: Nothing is done again, so a send of POSIX gives the refusal and sends nothing, and a connect of macOS gives it, as [decision 0019](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0019-icmp-errors-on-windows.md) now records
 
 ## ICMP errors on UDP sockets in OpenJDK, libuv, ENet, Go and Rust
 
@@ -205,15 +310,16 @@ Without path MTU discovery, a UDP datagram should fit an IP packet of 576 bytes 
 
 > November 18, 2026
 
-- Status: Planned
-- Source: [RFC 896](https://www.rfc-editor.org/rfc/rfc896)
+- Status: Tested
+- Source: [RFC 896](https://www.rfc-editor.org/rfc/rfc896), benchmarks on Linux, tests on Linux and macOS, and the TCP sockets of Go and Node.js
 
 #### Subject
 
-Nagle's algorithm holds new small segments while sent data is unacknowledged.
+Nagle's algorithm holds new small segments while sent data is unacknowledged. A benchmark that sent 32 KiB on loopback, then received them in reads of 512 bytes, took 19.1 ms per batch on Linux with the algorithm, and 15.6 µs without it. Go disables the algorithm on every TCP connection, while Node.js keeps it unless asked. On macOS, TCP_NODELAY on an accepted connection that the peer had already reset failed with EINVAL, while Linux accepted it, and the next receive gave ECONNRESET on both.
 
-- What it changes: A small TCP write, like a game input, can wait for the previous one's acknowledgment
-- What I did: A TCP_NODELAY setter for TCP sockets
+- What it changes: A small TCP write, like a game input, can wait for the previous one's acknowledgment, and an accept could fail on macOS only
+- What I did: TCP sockets start without the algorithm, at their creation and their accept, and a setter brings it back, as [decision 0023](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0023-nagle-algorithm.md) explains
+- Revised on December 12, 2026: macOS no longer refuses the option after a reset, as its stream sockets set SONPX_SETOPTSHUT, which the accepted sockets inherit, as [decision 0022](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0022-stream-sockets.md) explains
 
 ## Porting socket applications to Winsock
 

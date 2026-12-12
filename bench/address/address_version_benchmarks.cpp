@@ -2,7 +2,7 @@
 
 static void address_version(benchmark::State &state, const char *ip_address)
 {
-    const VmnlNetAddress address = make(state, ip_address);
+    VmnlNetAddress address = make(state, ip_address);
 
     for (auto _ : state) {
         benchmark::DoNotOptimize(vmnl_net_address_version(&address));

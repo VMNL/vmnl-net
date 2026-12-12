@@ -1,7 +1,7 @@
 # 0001 Socket model
 
 - Date: November 19, 2026
-- Status: accepted, to be implemented in 0.3.0
+- Status: accepted
 
 **Context and problem**
 
