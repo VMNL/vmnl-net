@@ -1,8 +1,6 @@
 #include "buffer/buffer_internal.h"
 #include "error/error_internal.h"
 
-#include <stddef.h>
-
 static const struct VmnlNetBufferOps vmnl_net_buffer_flat_ops = {
     .create = vmnl_net_buffer_flat_create,
     .clear = vmnl_net_buffer_contiguous_clear,
@@ -11,6 +9,7 @@ static const struct VmnlNetBufferOps vmnl_net_buffer_flat_ops = {
     .prepare = vmnl_net_buffer_flat_prepare,
     .commit = vmnl_net_buffer_flat_commit,
     .data = vmnl_net_buffer_flat_data,
+    .make_contiguous = NULL,
     .consume = vmnl_net_buffer_flat_consume,
     .destroy = vmnl_net_buffer_contiguous_destroy,
 };
@@ -23,6 +22,7 @@ static const struct VmnlNetBufferOps vmnl_net_buffer_ring_ops = {
     .prepare = vmnl_net_buffer_ring_prepare,
     .commit = vmnl_net_buffer_ring_commit,
     .data = vmnl_net_buffer_ring_data,
+    .make_contiguous = vmnl_net_buffer_ring_make_contiguous,
     .consume = vmnl_net_buffer_ring_consume,
     .destroy = vmnl_net_buffer_contiguous_destroy,
 };
@@ -35,6 +35,7 @@ static const struct VmnlNetBufferOps vmnl_net_buffer_dynamic_ops = {
     .prepare = vmnl_net_buffer_dynamic_prepare,
     .commit = vmnl_net_buffer_flat_commit,
     .data = vmnl_net_buffer_flat_data,
+    .make_contiguous = NULL,
     .consume = vmnl_net_buffer_flat_consume,
     .destroy = vmnl_net_buffer_contiguous_destroy,
 };
@@ -47,6 +48,7 @@ static const struct VmnlNetBufferOps vmnl_net_buffer_chunked_ops = {
     .prepare = vmnl_net_buffer_chunked_prepare,
     .commit = vmnl_net_buffer_chunked_commit,
     .data = vmnl_net_buffer_chunked_data,
+    .make_contiguous = vmnl_net_buffer_chunked_make_contiguous,
     .consume = vmnl_net_buffer_chunked_consume,
     .destroy = vmnl_net_buffer_chunked_destroy,
 };

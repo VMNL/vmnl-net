@@ -6,7 +6,7 @@ It runs no service and no thread of its own. Every function runs inside an appli
 ## Layers
 
 The library is built in layers, each module pointing to the ones it uses.
-In the diagram, solid lines show what exists and dotted ones what is planned.
+In the diagram, solid lines show what exists and dotted ones what is planned, following the [roadmap](../README.md#roadmap).
 
 Every module reports its failures with errors, so those arrows are left out.
 RUDP is a connection over UDP with reliable and unreliable channels.
@@ -43,7 +43,7 @@ block-beta
     block:IO
         columns 10
         IO_TITLE["I/O"]
-        SOCKET["<sup>0.3</sup> sockets"]
+        SOCKET["<sup>0.3</sup> system sockets"]
         space:4
         POLL["<sup>0.6</sup> polling"]
         space
@@ -57,7 +57,9 @@ block-beta
         BUFFER["<sup>0.2</sup> buffer API"]
         space:3
         SER["<sup>0.4</sup> serialization"]
-        space:4
+        space:2
+        ADDRESS["<sup>0.3</sup> addresses"]
+        space
     end
 
     block:BUFFERS
@@ -105,10 +107,11 @@ block-beta
     RUDP -.-> UDP
     RUDP -.-> FRAG
     RUDP -.-> TIMER
-    TCP -.-> SOCKET
-    UDP -.-> SOCKET
+    TCP --> SOCKET
+    UDP --> SOCKET
     SOCKET -.-> POLL
-    SOCKET -.-> BUFFER
+    SOCKET --> BUFFER
+    SOCKET --> ADDRESS
     SER -.-> BUFFER
     BUFFER --> FLAT
     BUFFER --> DYNAMIC
@@ -133,7 +136,7 @@ block-beta
     classDef planned stroke:#6f7e8e,stroke-dasharray: 4 3
 
     class SERVICES_TITLE,PROTOCOLS_TITLE,IO_TITLE,DATA_TITLE,BUFFERS_TITLE,TIME_TITLE,CORE_TITLE,INTERNAL_TITLE title
-    class HTTP,CHAT,VOICE,TCP,UDP,RUDP,FRAG,CRYPT,SOCKET,POLL,DNS,SER planned
+    class HTTP,CHAT,VOICE,RUDP,FRAG,CRYPT,POLL,DNS,SER planned
 ```
 
 The application gives the time to its context, so the timers never read the clock themselves.
@@ -165,7 +168,7 @@ The version of the library linked at run time.
 
 > 0.1
 
-- Uses: allocator, clock, timers, list
+- Uses: allocator, clock, timers, list, Winsock2 on Windows
 
 The state of one thread, with its active timers and the time given to its last advance.
 
@@ -199,7 +202,51 @@ One-shot and periodic timers, fired by the time the application gives to its con
 
 Byte queues written and read in place, as flat, ring, dynamic or chunked buffers behind one API.
 
-The planned modules follow the [roadmap](../README.md#roadmap) and appear dotted in the diagram.
+### addresses
+
+> 0.3
+
+- Uses: `inet_pton()` and `inet_ntop()`
+
+IP addresses with a port, IPv4 and IPv6 alike, as a plain struct copied by value.
+An IPv4 address is stored mapped into IPv6, so both share one type.
+
+### system sockets
+
+> 0.3
+
+- Uses: buffers, addresses, the BSD sockets on POSIX and Winsock2 on Windows
+
+An internal wrapper that merges the BSD sockets and Winsock2 into one set of functions.
+A socket is non-blocking, not inherited by child processes except for a short window after the open and the accept on macOS, and never raises `SIGPIPE`, and an IPv6 socket also reaches IPv4 peers.
+Where the systems differ, the wrapper gives one behavior only when an application meets the difference in normal use and the difference changes what it does, as [decision 0024](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0024-behaviours-across-systems.md) sets. The headers document the other differences per system.
+
+### datagram sockets
+
+> 0.3
+
+- Uses: system sockets, buffers, addresses
+
+Sockets that send and receive whole datagrams, one per call, through buffers or views.
+UDP is their first type, and the options a type lacks fail with `VMNL_NET_ENOTSUP`.
+A socket waits for the events of `socket.h` with a timeout, and a signal never ends the wait early.
+
+### stream sockets
+
+> 0.3
+
+- Uses: system sockets, buffers, addresses
+
+Sockets that send and receive a byte stream through buffers or views, over a connection that a connect starts and a wait completes.
+TCP is their first type. A destruction ends the stream after the unsent bytes, or may reset it while received bytes are still unread, and an abort drops them and resets the connection.
+
+### listener sockets
+
+> 0.3
+
+- Uses: system sockets, stream sockets, addresses
+
+Sockets that listen on a local address and accept the connections as stream sockets of the matching type, TCP first.
 
 ## Dependencies
 
@@ -218,6 +265,10 @@ It lives in the application's process, and the application owns the loop. A cont
 ### An allocation fails
 
 The function reports `VMNL_NET_ENOMEM`.
+
+### Windows cannot start its sockets
+
+`vmnl_net_context_create()` reports `VMNL_NET_FSYSTEM`, as each context starts Winsock, which [decision 0016](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0016-winsock-startup.md) explains.
 
 ### A buffer lacks free space
 
@@ -254,6 +305,20 @@ Memory freed by the wrong allocator, or a data race. Its documentation forbids i
 - [0010 Buffer operation tables](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0010-buffer-operation-tables.md)
 - [0011 Sorted list of timers](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0011-sorted-list-of-timers.md)
 - [0012 Timer structure](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0012-timer-structure.md), proposed
+- [0014 Polling](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0014-polling.md), proposed
+- [0015 Buffer view layout](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0015-buffer-view-layout.md)
+- [0016 Winsock startup](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0016-winsock-startup.md)
+- [0017 System socket](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0017-system-socket.md)
+- [0018 Sends and receives](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0018-sends-and-receives.md)
+- [0019 ICMP errors on Windows](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0019-icmp-errors-on-windows.md)
+- [0020 Waiting on one socket](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0020-waiting-on-one-socket.md)
+- [0021 Listener sockets](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0021-listener-sockets.md)
+- [0022 Stream sockets](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0022-stream-sockets.md)
+- [0023 Nagle's algorithm](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0023-nagle-algorithm.md)
+- [0024 Behaviours across systems](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0024-behaviours-across-systems.md)
+- [0025 Sends and receives with a buffer](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0025-sends-and-receives-with-a-buffer.md)
+- [0026 Contiguous bytes and search](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0026-contiguous-bytes-and-search.md)
+- [0027 Tests of answers that change](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0027-tests-of-answers-that-change.md)
 
 ## Data model
 
@@ -266,13 +331,130 @@ erDiagram
     CONTEXT ||--o{ TIMER : "keeps active, sorted by deadline"
     BUFFER ||--o{ CHUNK : "chains, for a chunked buffer"
     BUFFER ||--o{ VIEW : "exposes for a write or a read"
+    ALLOCATOR ||--o{ SOCKET : "allocates"
+    SOCKET }o--o{ VIEW : "sends from or receives into"
+    SOCKET }o--o{ BUFFER : "sends from or receives into"
 ```
 
 - allocator, alive for the whole process, made of 3 function pointers
 - context, created and destroyed by the application, one per thread, holding its active timers and the time of its last advance
 - timer, created by the application and started in a context, holding one link, a callback and its data, a deadline and an interval
 - buffer, created and destroyed by the application, with a capacity fixed for flat and ring buffers
-- chunk, owned by a chunked buffer, holding 16 KiB of bytes
+- chunk, owned by a chunked buffer, holding 16 KiB
 - view, given by a buffer for a write or a read and invalid once the buffer is destroyed, made of a pointer and a size
+- socket, created and destroyed by the application while a context exists, or accepted by a listener, holding one system socket
 
-The expected numbers of timers and buffers per context will be measured once the sockets exist.
+The expected numbers of timers and buffers per context are not measured yet.
+
+## Structures
+
+The diagrams show how the types are built in C, and the linked decisions give the reasons.
+
+### Buffers
+
+A buffer starts with the operations of its type, chosen at its creation, as [decision 0010](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0010-buffer-operation-tables.md) explains.
+A public function checks what all types share, then calls the operation, and an operation that a type lacks makes its function fail with `VMNL_NET_ENOTSUP`.
+Flat, ring and dynamic buffers keep their bytes in a block apart from the buffer, so a resize keeps the address that the application holds. A chunked buffer chains its chunks in an intrusive list.
+
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+classDiagram
+    direction LR
+
+    class VmnlNetBufferOps {
+        create()
+        clear()
+        resize()
+        shrink()
+        prepare()
+        commit()
+        data()
+        make_contiguous()
+        consume()
+        destroy()
+    }
+    class VmnlNetBuffer {
+        ops
+        capacity
+        size
+    }
+    class VmnlNetBufferContiguous {
+        base
+        offset
+        pointer
+    }
+    class VmnlNetBufferChunked {
+        base
+        chunks
+        commit_tail
+    }
+    class VmnlNetBufferChunk {
+        link
+        offset
+        size
+        bytes[]
+    }
+
+    VmnlNetBuffer --> VmnlNetBufferOps : ops
+    VmnlNetBufferContiguous *-- VmnlNetBuffer : base, flat, ring and dynamic
+    VmnlNetBufferChunked *-- VmnlNetBuffer : base, chunked
+    VmnlNetBufferChunked o-- VmnlNetBufferChunk : chunks
+```
+
+### Sockets
+
+Each family, datagram, stream and listener, has its own base, made of the operations of its type, as [decision 0001](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0001-socket-model.md) chose.
+A type, like UDP or TCP, adds its system socket after the base. The system socket holds the handle, its address family, its type and two flags, as [decision 0017](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0017-system-socket.md) explains.
+A listener gives each accepted connection the operations of the stream type that matches it, and an option that a type lacks makes its function fail with `VMNL_NET_ENOTSUP`.
+
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+classDiagram
+    direction LR
+
+    class VmnlNetSocketDatagram {
+        ops
+    }
+    class VmnlNetSocketStream {
+        ops
+    }
+    class VmnlNetSocketListener {
+        ops
+    }
+    class VmnlNetSocketDatagramUdp {
+        base
+        socket
+    }
+    class VmnlNetSocketStreamTcp {
+        base
+        socket
+    }
+    class VmnlNetSocketListenerTcp {
+        base
+        socket
+    }
+    class VmnlNetSocketSystem {
+        handle
+        family
+        type
+        flags
+    }
+
+    VmnlNetSocketDatagramUdp *-- VmnlNetSocketDatagram : base
+    VmnlNetSocketStreamTcp *-- VmnlNetSocketStream : base
+    VmnlNetSocketListenerTcp *-- VmnlNetSocketListener : base
+    VmnlNetSocketDatagramUdp *-- VmnlNetSocketSystem : socket
+    VmnlNetSocketStreamTcp *-- VmnlNetSocketSystem : socket
+    VmnlNetSocketListenerTcp *-- VmnlNetSocketSystem : socket
+    VmnlNetSocketListenerTcp ..> VmnlNetSocketStreamTcp : accepts
+```
+
+A call goes through the operations of the type, then the system socket.
+
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+flowchart LR
+    PUBLIC["vmnl_net_socket_stream_send_views()"] --> TYPE["vmnl_net_socket_stream_tcp_send()"]
+    TYPE --> SYSTEM["vmnl_net_socket_system_send_to()"]
+    SYSTEM --> OS["sendmsg() on POSIX, WSASendTo() on Windows"]
+```

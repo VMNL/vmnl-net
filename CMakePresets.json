@@ -8,9 +8,6 @@
       "cacheVariables": {
         "VMNL_NET_BUILD_TESTS": "OFF",
         "VMNL_NET_BUILD_EXAMPLES": "OFF",
-        "VMNL_NET_BUILD_BENCHMARKS": "OFF",
-        "VMNL_NET_BUILD_DOCS": "OFF",
-        "VMNL_NET_BUILD_DOCS_INTERNAL": "OFF",
         "VMNL_NET_WARNINGS_AS_ERRORS": "$env{VMNL_NET_WARNINGS_AS_ERRORS}"
       }
     },
@@ -67,7 +64,8 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "VMNL_NET_BUILD_EXAMPLES": "OFF",
-        "CMAKE_C_FLAGS": "-fpass-plugin=$env{MULL_PLUGIN} -g -grecord-command-line"
+        "CMAKE_C_FLAGS": "-fpass-plugin=$env{MULL_PLUGIN} -g -grecord-command-line -fprofile-instr-generate -fcoverage-mapping",
+        "CMAKE_EXE_LINKER_FLAGS": "-fprofile-instr-generate"
       }
     },
     {
@@ -124,7 +122,7 @@
     },
     {
       "name": "tidy",
-      "displayName": "clang-tidy",
+      "displayName": "Static analysis",
       "inherits": "release",
       "generator": "Ninja",
       "cacheVariables": {
@@ -208,6 +206,12 @@
       "targets": ["docs"]
     },
     {
+      "name": "man",
+      "displayName": "Man pages",
+      "configurePreset": "docs",
+      "targets": ["man"]
+    },
+    {
       "name": "format",
       "displayName": "Format",
       "configurePreset": "release",
@@ -221,7 +225,7 @@
     },
     {
       "name": "tidy",
-      "displayName": "clang-tidy",
+      "displayName": "Static analysis",
       "configurePreset": "tidy",
       "nativeToolOptions": ["-k", "0"]
     }
@@ -366,7 +370,7 @@
     },
     {
       "name": "tidy",
-      "displayName": "clang-tidy",
+      "displayName": "Static analysis",
       "steps": [
         { "type": "configure", "name": "tidy" },
         { "type": "build", "name": "tidy" }
