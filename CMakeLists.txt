@@ -95,6 +95,8 @@ target_sources(vmnl_net
         src/buffer/buffer_prepare.c
         src/buffer/buffer_commit.c
         src/buffer/buffer_data.c
+        src/buffer/buffer_find.c
+        src/buffer/buffer_make_contiguous.c
         src/buffer/buffer_consume.c
         src/buffer/buffer_destroy.c
         src/buffer/contiguous/buffer_contiguous_create.c
@@ -115,6 +117,7 @@ target_sources(vmnl_net
         src/buffer/ring/buffer_ring_prepare.c
         src/buffer/ring/buffer_ring_commit.c
         src/buffer/ring/buffer_ring_data.c
+        src/buffer/ring/buffer_ring_make_contiguous.c
         src/buffer/ring/buffer_ring_consume.c
         src/buffer/dynamic/buffer_dynamic_resize.c
         src/buffer/dynamic/buffer_dynamic_shrink.c
@@ -127,6 +130,7 @@ target_sources(vmnl_net
         src/buffer/chunked/buffer_chunked_prepare.c
         src/buffer/chunked/buffer_chunked_commit.c
         src/buffer/chunked/buffer_chunked_data.c
+        src/buffer/chunked/buffer_chunked_make_contiguous.c
         src/buffer/chunked/buffer_chunked_consume.c
         src/buffer/chunked/buffer_chunked_destroy_chunks.c
         src/buffer/chunked/buffer_chunked_destroy.c

@@ -58,6 +58,8 @@ target_sources(vmnl_net_benchmarks
     buffer/buffer_prepare_benchmarks.cpp
     buffer/buffer_commit_benchmarks.cpp
     buffer/buffer_data_benchmarks.cpp
+    buffer/buffer_find_benchmarks.cpp
+    buffer/buffer_make_contiguous_benchmarks.cpp
     buffer/buffer_consume_benchmarks.cpp
     buffer/buffer_destroy_benchmarks.cpp
     buffer/buffer_cycle_benchmarks.cpp

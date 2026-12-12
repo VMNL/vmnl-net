@@ -59,6 +59,7 @@ struct VmnlNetBufferOps {
     bool (*prepare)(VmnlNetBuffer *buffer, size_t nbytes, VmnlNetBufferView *views, size_t *nviews, VmnlNetError *error); /*!< Implements vmnl_net_buffer_prepare(). */
     bool (*commit)(VmnlNetBuffer *buffer, size_t nbytes, VmnlNetError *error); /*!< Implements vmnl_net_buffer_commit(). */
     size_t (*data)(const VmnlNetBuffer *buffer, size_t offset, VmnlNetBufferView *views, size_t *nviews); /*!< Implements vmnl_net_buffer_data(). */
+    bool (*make_contiguous)(VmnlNetBuffer *buffer, size_t nbytes); /*!< Implements vmnl_net_buffer_make_contiguous(), and returns false when the type cannot hold \p nbytes in one span, NULL if the type keeps its stored bytes in one block. */
     void (*consume)(VmnlNetBuffer *buffer, size_t nbytes); /*!< Implements vmnl_net_buffer_consume(). */
     void (*destroy)(VmnlNetBuffer *buffer); /*!< Implements vmnl_net_buffer_destroy(). */
 };
@@ -298,6 +299,17 @@ bool vmnl_net_buffer_ring_commit(VmnlNetBuffer *buffer, size_t nbytes, VmnlNetEr
 size_t vmnl_net_buffer_ring_data(const VmnlNetBuffer *buffer, size_t offset, VmnlNetBufferView *views, size_t *nviews);
 
 /**
+ * \brief Moves the first stored bytes of a ring buffer into one span, in O(n) of the capacity.
+ * \param buffer Buffer to rearrange.
+ * \param nbytes First stored bytes to move into one span, at most the stored ones.
+ * \return true, as a rotation cannot fail.
+ * \remark Does nothing when the first \p nbytes stored bytes end before the end of the block.
+ * \remark Otherwise rotates the block so that the offset becomes 0. It reverses the bytes before the offset, then the bytes from it, then the whole block, without allocating.
+ * \remark Swaps the bytes instead of copying them, so no byte is left twice in the block.
+ */
+bool vmnl_net_buffer_ring_make_contiguous(VmnlNetBuffer *buffer, size_t nbytes);
+
+/**
  * \brief Drops the first stored bytes of a ring buffer, in O(1).
  * \param buffer Buffer read from.
  * \param nbytes Bytes to drop, at most the stored ones.
@@ -460,6 +472,18 @@ bool vmnl_net_buffer_chunked_commit(VmnlNetBuffer *buffer, size_t nbytes, VmnlNe
  * \remark Skips the chunks before \p offset from the first one, in O(n), and stops at the first empty chunk, as the stored bytes have no gap.
  */
 size_t vmnl_net_buffer_chunked_data(const VmnlNetBuffer *buffer, size_t offset, VmnlNetBufferView *views, size_t *nviews);
+
+/**
+ * \brief Moves the first stored bytes of a chunked buffer into its first chunk, in O(n).
+ * \param buffer Buffer to rearrange.
+ * \param nbytes First stored bytes to move into the first chunk, at most the stored ones.
+ * \return true on success, false if \p nbytes is more than #VMNL_NET_BUFFER_CHUNK_SIZE.
+ * \remark Does nothing when the first chunk already stores \p nbytes.
+ * \remark Otherwise the first chunk is full to its end, as more chunks hold stored bytes, and every stored byte moves back by its offset. The first chunk moves its bytes to its start. Each next chunk then gives its first bytes to the end of the previous one, and moves the rest to its start.
+ * \remark Points commit_tail to the previous chunk when the last one gives all its bytes, so the stored bytes keep no gap.
+ * \remark Leaves a copy of the last bytes moved in the free space, as memmove() does not erase its source.
+ */
+bool vmnl_net_buffer_chunked_make_contiguous(VmnlNetBuffer *buffer, size_t nbytes);
 
 /**
  * \brief Drops the first stored bytes of a chunked buffer.

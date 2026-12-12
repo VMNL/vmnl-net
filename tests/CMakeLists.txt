@@ -42,6 +42,8 @@ target_sources(vmnl_net_tests
     api/buffer/buffer_prepare_tests.c
     api/buffer/buffer_commit_tests.c
     api/buffer/buffer_data_tests.c
+    api/buffer/buffer_find_tests.c
+    api/buffer/buffer_make_contiguous_tests.c
     api/buffer/buffer_consume_tests.c
     api/buffer/buffer_destroy_tests.c
     api/buffer/flat/buffer_flat_create_tests.c
@@ -55,6 +57,8 @@ target_sources(vmnl_net_tests
     api/buffer/ring/buffer_ring_prepare_tests.c
     api/buffer/ring/buffer_ring_commit_tests.c
     api/buffer/ring/buffer_ring_data_tests.c
+    api/buffer/ring/buffer_ring_find_tests.c
+    api/buffer/ring/buffer_ring_make_contiguous_tests.c
     api/buffer/ring/buffer_ring_consume_tests.c
     api/buffer/dynamic/buffer_dynamic_create_tests.c
     api/buffer/dynamic/buffer_dynamic_resize_tests.c
@@ -66,6 +70,8 @@ target_sources(vmnl_net_tests
     api/buffer/chunked/buffer_chunked_prepare_tests.c
     api/buffer/chunked/buffer_chunked_commit_tests.c
     api/buffer/chunked/buffer_chunked_data_tests.c
+    api/buffer/chunked/buffer_chunked_find_tests.c
+    api/buffer/chunked/buffer_chunked_make_contiguous_tests.c
     api/buffer/chunked/buffer_chunked_consume_tests.c
     api/address/address_make_tests.c
     api/address/address_version_tests.c

@@ -53,7 +53,7 @@
  * \par Holding a secret
  * No function erases bytes, as consuming, clearing and destroying only move offsets or free memory.
  * Erase the bytes of a secret through the views of vmnl_net_buffer_data() before dropping them, with a call the compiler cannot remove, like explicit_bzero(), memset_s() or SecureZeroMemory().
- * Keep it in a chunked buffer, or in a ring buffer never resized. Flat and dynamic buffers move their stored bytes, and resizing leaves a copy of them in the memory it frees, out of reach of the views.
+ * Keep it in a ring buffer never resized, or in a chunked buffer never passed to vmnl_net_buffer_make_contiguous(). Flat and dynamic buffers move their stored bytes, and resizing leaves a copy of them in the memory it frees, out of reach of the views.
  *
  * \see \ref example_buffer_basics.c
  * @{
@@ -237,6 +237,33 @@ VMNL_NET_API bool vmnl_net_buffer_commit(VmnlNetBuffer *buffer, size_t nbytes, V
  * \endcode
  */
 VMNL_NET_API size_t vmnl_net_buffer_data(const VmnlNetBuffer *buffer, size_t offset, VmnlNetBufferView *views, size_t *nviews);
+
+/**
+ * \brief Finds a sequence of bytes in the stored bytes of a buffer.
+ *
+ * An empty sequence is found at \p offset when \p offset is at most vmnl_net_buffer_size().
+ * \param buffer Buffer to search.
+ * \param bytes Sequence to find.
+ * \param offset Stored bytes to skip from the first one, so that a search resumes after the bytes already searched.
+ * \param nbytes Bytes of \p bytes.
+ * \param position Offset of the first byte of the first match, unchanged when nothing matches.
+ * \return true if \p bytes is found from \p offset, false otherwise.
+ */
+VMNL_NET_API bool vmnl_net_buffer_find(const VmnlNetBuffer *buffer, const void *bytes, size_t offset, size_t nbytes, size_t *position);
+
+/**
+ * \brief Describes the first stored bytes of a buffer with one view, moving them when they span several views.
+ *
+ * Flat and dynamic buffers keep their stored bytes in one block, while ring and chunked buffers move them, in a time that grows with the capacity of a ring buffer and with the stored bytes of a chunked one.
+ * \param buffer Buffer to read.
+ * \param nbytes First stored bytes to describe.
+ * \param view First \p nbytes stored bytes, unchanged on failure.
+ * \param error Error code of the call, nullable:
+ * - #VMNL_NET_EINVAL: \p nbytes is 0, more than vmnl_net_buffer_size(), or more than #VMNL_NET_BUFFER_VIEW_SIZE_MAX.
+ * - #VMNL_NET_ENOBUFS: \p buffer is chunked, and \p nbytes is more than a chunk holds.
+ * \return true on success, false otherwise.
+ */
+VMNL_NET_API bool vmnl_net_buffer_make_contiguous(VmnlNetBuffer *buffer, size_t nbytes, VmnlNetBufferView *view, VmnlNetError *error);
 
 /**
  * \brief Drops the first stored bytes of a buffer.
