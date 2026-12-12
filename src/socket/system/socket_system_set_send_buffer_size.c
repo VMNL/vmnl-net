@@ -1,7 +1,5 @@
 #include "socket/system/socket_system_internal.h"
 
-#include <limits.h>
-
 bool vmnl_net_socket_system_set_send_buffer_size(struct VmnlNetSocketSystem *netsock, size_t size, VmnlNetError *error)
 {
     if (size == 0 || size > (size_t) INT_MAX) {

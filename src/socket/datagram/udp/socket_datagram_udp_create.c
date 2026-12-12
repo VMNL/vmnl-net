@@ -14,5 +14,6 @@ VmnlNetSocketDatagram *vmnl_net_socket_datagram_udp_create(const struct VmnlNetS
         return NULL;
     }
     netsock->base.ops = ops;
+    netsock->base.receive_limit = VMNL_NET_SOCKET_RECEIVE_LIMIT;
     return &netsock->base;
 }

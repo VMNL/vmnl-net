@@ -1,4 +1,6 @@
-#include "../buffer_tests.h"
+#include <vmnl/net/buffer.h>
+
+#include "utest.h"
 
 UTEST(vmnl_net_buffer_ring_create, creates_exact_capacity)
 {

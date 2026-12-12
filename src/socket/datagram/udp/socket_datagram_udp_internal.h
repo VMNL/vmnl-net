@@ -41,34 +41,37 @@ struct VmnlNetSocketDatagramUdp {
 VmnlNetSocketDatagram *vmnl_net_socket_datagram_udp_create(const struct VmnlNetSocketDatagramOps *ops, VmnlNetAddressVersion version, VmnlNetError *error);
 
 /**
- * \brief Destroys a UDP socket.
- * \param netsock Socket to destroy.
- * \remark Closes the system socket, then frees the socket.
+ * \brief Gets the system socket of a UDP socket.
+ * \param netsock Socket to read.
+ * \return System socket.
  */
-void vmnl_net_socket_datagram_udp_destroy(VmnlNetSocketDatagram *netsock);
-
-/**
- * \brief Binds a UDP socket, with vmnl_net_socket_system_bind().
- * \param netsock Socket to bind.
- * \param address Local address.
- * \param error Error code of the call, nullable, an error of vmnl_net_socket_system_bind().
- * \return true on success, false otherwise.
- */
-static inline bool vmnl_net_socket_datagram_udp_bind(VmnlNetSocketDatagram *netsock, const VmnlNetAddress *address, VmnlNetError *error)
+static inline VmnlNetHandle vmnl_net_socket_datagram_udp_handle(const VmnlNetSocketDatagram *netsock)
 {
-    return vmnl_net_socket_system_bind(&((struct VmnlNetSocketDatagramUdp *) netsock)->socket, address, error);
+    return ((const struct VmnlNetSocketDatagramUdp *) netsock)->socket.handle;
 }
 
 /**
- * \brief Connects a UDP socket, with vmnl_net_socket_system_connect().
- * \param netsock Socket to connect.
- * \param address Address of the peer.
- * \param error Error code of the call, nullable, an error of vmnl_net_socket_system_connect().
+ * \brief Gets the local address of a UDP socket, with vmnl_net_socket_system_local_address().
+ * \param netsock Socket to read.
+ * \param address Local address, unchanged on failure.
+ * \param error Error code of the call, nullable, an error of vmnl_net_socket_system_local_address().
  * \return true on success, false otherwise.
  */
-static inline bool vmnl_net_socket_datagram_udp_connect(VmnlNetSocketDatagram *netsock, const VmnlNetAddress *address, VmnlNetError *error)
+static inline bool vmnl_net_socket_datagram_udp_local_address(const VmnlNetSocketDatagram *netsock, VmnlNetAddress *address, VmnlNetError *error)
 {
-    return vmnl_net_socket_system_connect(&((struct VmnlNetSocketDatagramUdp *) netsock)->socket, address, error);
+    return vmnl_net_socket_system_local_address(&((const struct VmnlNetSocketDatagramUdp *) netsock)->socket, address, error);
+}
+
+/**
+ * \brief Gets the address of the peer of a UDP socket, with vmnl_net_socket_system_peer_address().
+ * \param netsock Socket to read.
+ * \param address Address of the peer, unchanged on failure.
+ * \param error Error code of the call, nullable, an error of vmnl_net_socket_system_peer_address().
+ * \return true on success, false otherwise.
+ */
+static inline bool vmnl_net_socket_datagram_udp_peer_address(const VmnlNetSocketDatagram *netsock, VmnlNetAddress *address, VmnlNetError *error)
+{
+    return vmnl_net_socket_system_peer_address(&((const struct VmnlNetSocketDatagramUdp *) netsock)->socket, address, error);
 }
 
 /**
@@ -108,32 +111,34 @@ static inline bool vmnl_net_socket_datagram_udp_set_send_buffer_size(VmnlNetSock
 }
 
 /**
- * \brief Gets the local address of a UDP socket, with vmnl_net_socket_system_local_address().
- * \param netsock Socket to read.
- * \param address Local address, unchanged on failure.
- * \param error Error code of the call, nullable, an error of vmnl_net_socket_system_local_address().
+ * \brief Binds a UDP socket, with vmnl_net_socket_system_bind().
+ * \param netsock Socket to bind.
+ * \param address Local address.
+ * \param error Error code of the call, nullable, an error of vmnl_net_socket_system_bind().
  * \return true on success, false otherwise.
  */
-static inline bool vmnl_net_socket_datagram_udp_local_address(const VmnlNetSocketDatagram *netsock, VmnlNetAddress *address, VmnlNetError *error)
+static inline bool vmnl_net_socket_datagram_udp_bind(VmnlNetSocketDatagram *netsock, const VmnlNetAddress *address, VmnlNetError *error)
 {
-    return vmnl_net_socket_system_local_address(&((const struct VmnlNetSocketDatagramUdp *) netsock)->socket, address, error);
+    return vmnl_net_socket_system_bind(&((struct VmnlNetSocketDatagramUdp *) netsock)->socket, address, error);
 }
 
 /**
- * \brief Gets the system socket of a UDP socket.
- * \param netsock Socket to read.
- * \return System socket.
+ * \brief Connects a UDP socket, with vmnl_net_socket_system_connect().
+ * \param netsock Socket to connect.
+ * \param address Address of the peer.
+ * \param error Error code of the call, nullable, an error of vmnl_net_socket_system_connect().
+ * \return true on success, false otherwise.
  */
-static inline VmnlNetHandle vmnl_net_socket_datagram_udp_handle(const VmnlNetSocketDatagram *netsock)
+static inline bool vmnl_net_socket_datagram_udp_connect(VmnlNetSocketDatagram *netsock, const VmnlNetAddress *address, VmnlNetError *error)
 {
-    return ((const struct VmnlNetSocketDatagramUdp *) netsock)->socket.handle;
+    return vmnl_net_socket_system_connect(&((struct VmnlNetSocketDatagramUdp *) netsock)->socket, address, error);
 }
 
 /**
  * \brief Waits until a UDP socket can receive or send, with vmnl_net_socket_system_wait_for().
  * \param netsock Socket to wait for.
  * \param events Events to wait for, known ones only.
- * \param timeout Nanoseconds to wait at most, 0 to check without waiting, #VMNL_NET_CLOCK_INF to wait without limit.
+ * \param timeout Nanoseconds to wait, 0 to check without waiting, #VMNL_NET_CLOCK_INF to wait without limit.
  * \param error Error code of the call, nullable, an error of vmnl_net_socket_system_wait_for().
  * \return Events of \p events that came, 0 on failure.
  */
@@ -169,6 +174,13 @@ static inline size_t vmnl_net_socket_datagram_udp_receive_from(VmnlNetSocketData
 {
     return vmnl_net_socket_system_receive_from(&((struct VmnlNetSocketDatagramUdp *) netsock)->socket, views, nviews, address, error);
 }
+
+/**
+ * \brief Destroys a UDP socket.
+ * \param netsock Socket to destroy.
+ * \remark Closes the system socket, then frees the socket.
+ */
+void vmnl_net_socket_datagram_udp_destroy(VmnlNetSocketDatagram *netsock);
 
 #ifdef __cplusplus
 }

@@ -1,4 +1,6 @@
-#include "api/buffer/buffer_tests.h"
+#include "buffer/buffer_internal.h"
+
+#include "utest.h"
 
 UTEST(vmnl_net_buffer_describe, fills_one_view_when_bytes_fit)
 {

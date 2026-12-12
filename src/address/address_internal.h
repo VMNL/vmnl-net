@@ -38,31 +38,6 @@ extern "C" {
 static const uint8_t vmnl_net_address_ipv4_prefix[VMNL_NET_ADDRESS_IPV4_OFFSET] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff};
 
 /**
- * \brief Checks whether an address is the limited broadcast address, 255.255.255.255.
- * \param address Address to check.
- * \return true if \p address is 255.255.255.255, false otherwise.
- * \remark A directed broadcast address, like 192.168.1.255, gives false, as it depends on the netmask of an interface.
- */
-static inline bool vmnl_net_address_is_broadcast(const VmnlNetAddress *address)
-{
-    static const uint8_t broadcast[4] = {0xff, 0xff, 0xff, 0xff};
-
-    return vmnl_net_address_version(address) == VMNL_NET_ADDRESS_IPV4 && memcmp(&address->ip[VMNL_NET_ADDRESS_IPV4_OFFSET], broadcast, sizeof broadcast) == 0;
-}
-
-/**
- * \brief Checks whether an address is a wildcard, 0.0.0.0 or ::.
- * \param address Address to check.
- * \return true if \p address is 0.0.0.0, mapped or not, or ::, false otherwise.
- */
-static inline bool vmnl_net_address_is_any(const VmnlNetAddress *address)
-{
-    static const uint8_t any[16] = {0};
-
-    return memcmp(address->ip, any, sizeof address->ip) == 0 || (vmnl_net_address_version(address) == VMNL_NET_ADDRESS_IPV4 && memcmp(&address->ip[VMNL_NET_ADDRESS_IPV4_OFFSET], any, sizeof address->ip - VMNL_NET_ADDRESS_IPV4_OFFSET) == 0);
-}
-
-/**
  * \brief Converts an address into the socket address of a socket family.
  *
  * An AF_INET6 socket takes the 16 bytes as they are, an IPv4 address staying mapped, so a dual-stack socket reaches IPv4 peers.
@@ -75,33 +50,7 @@ static inline bool vmnl_net_address_is_any(const VmnlNetAddress *address)
  * \param socklen Size of the socket address written, unchanged on failure.
  * \return true on success, false if \p family is neither AF_INET nor AF_INET6, or is AF_INET with an IPv6 \p address.
  */
-static inline bool vmnl_net_address_as_sockaddr(const VmnlNetAddress *address, int family, struct sockaddr_storage *storage, socklen_t *socklen)
-{
-    struct sockaddr_in6 ipv6;
-    struct sockaddr_in ipv4;
-
-    switch (family) {
-        case AF_INET6: {
-            ipv6 = (struct sockaddr_in6) {.sin6_family = AF_INET6, .sin6_port = htons(address->port), .sin6_scope_id = address->scope};
-            memcpy(&ipv6.sin6_addr, address->ip, sizeof address->ip);
-            memcpy(storage, &ipv6, sizeof ipv6);
-            *socklen = sizeof ipv6;
-            return true;
-        }
-        case AF_INET: {
-            if (vmnl_net_address_version(address) == VMNL_NET_ADDRESS_IPV6) {
-                return false;
-            }
-            ipv4 = (struct sockaddr_in) {.sin_family = AF_INET, .sin_port = htons(address->port)};
-            memcpy(&ipv4.sin_addr, &address->ip[VMNL_NET_ADDRESS_IPV4_OFFSET], sizeof ipv4.sin_addr);
-            memcpy(storage, &ipv4, sizeof ipv4);
-            *socklen = sizeof ipv4;
-            return true;
-        }
-        default:
-            return false;
-    }
-}
+bool vmnl_net_address_as_sockaddr(const VmnlNetAddress *address, int family, struct sockaddr_storage *storage, socklen_t *socklen);
 
 /**
  * \brief Converts a socket address of the system into an address.
@@ -113,29 +62,7 @@ static inline bool vmnl_net_address_as_sockaddr(const VmnlNetAddress *address, i
  * \param address Address written, unchanged on failure.
  * \return true on success, false if \p storage is neither AF_INET nor AF_INET6.
  */
-static inline bool vmnl_net_address_from_sockaddr(const struct sockaddr_storage *storage, VmnlNetAddress *address)
-{
-    struct sockaddr_in6 ipv6;
-    struct sockaddr_in ipv4;
-
-    switch (storage->ss_family) {
-        case AF_INET6: {
-            memcpy(&ipv6, storage, sizeof ipv6);
-            *address = (VmnlNetAddress) {.port = ntohs(ipv6.sin6_port), .scope = ipv6.sin6_scope_id};
-            memcpy(address->ip, &ipv6.sin6_addr, sizeof address->ip);
-            return true;
-        }
-        case AF_INET: {
-            memcpy(&ipv4, storage, sizeof ipv4);
-            *address = (VmnlNetAddress) {.port = ntohs(ipv4.sin_port)};
-            memcpy(address->ip, vmnl_net_address_ipv4_prefix, VMNL_NET_ADDRESS_IPV4_OFFSET);
-            memcpy(&address->ip[VMNL_NET_ADDRESS_IPV4_OFFSET], &ipv4.sin_addr, sizeof ipv4.sin_addr);
-            return true;
-        }
-        default:
-            return false;
-    }
-}
+bool vmnl_net_address_from_sockaddr(const struct sockaddr_storage *storage, VmnlNetAddress *address);
 
 #ifdef __cplusplus
 }

@@ -2,7 +2,7 @@
 
 static void address_as_string(benchmark::State &state, const char *ip_address)
 {
-    const VmnlNetAddress address = make(state, ip_address);
+    VmnlNetAddress address = make(state, ip_address);
     char text[VMNL_NET_ADDRESS_AS_STRING_SIZE];
 
     for (auto _ : state) {

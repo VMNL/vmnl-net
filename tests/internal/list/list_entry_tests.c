@@ -37,7 +37,7 @@ UTEST(VMNL_NET_LIST_ENTRY, returns_structure_with_link_in_middle)
 
 UTEST(VMNL_NET_LIST_ENTRY, returns_const_structure)
 {
-    const struct Player player = {.id = 7};
+    struct Player player = {.id = 7};
 
     EXPECT_EQ(VMNL_NET_LIST_ENTRY(&player.link, const struct Player, link)->id, 7);
 }

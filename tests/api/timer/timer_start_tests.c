@@ -1,5 +1,3 @@
-#include <vmnl/net/clock.h>
-
 #include "timer_tests.h"
 
 #include "utest.h"

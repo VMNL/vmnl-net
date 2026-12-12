@@ -1,13 +1,6 @@
 #include "address/address_internal.h"
 #include "error/error_internal.h"
 
-#ifdef _WIN32
-#include <ws2tcpip.h>
-#else
-#include <arpa/inet.h>
-#include <sys/socket.h>
-#endif
-
 bool vmnl_net_address_as_string(const VmnlNetAddress *address, char *bytes, size_t nbytes, VmnlNetError *error)
 {
     if (nbytes < VMNL_NET_ADDRESS_AS_STRING_SIZE) {

@@ -30,11 +30,20 @@
 #include <stddef.h>
 
 #define VMNL_NET_ADDRESS_AS_STRING_SIZE 46 /*!< Size of a text that holds any address, null byte included. */
-#define VMNL_NET_ADDRESS_ANY_PORT       UINT16_C(0) /*!< Port that lets the system choose a free one at the bind. */
+#define VMNL_NET_ADDRESS_ANY_PORT       UINT16_C(0) /*!< Port that lets the system choose a free one at the bind or the listen. */
+#define VMNL_NET_ADDRESS_ANY            "::" /*!< Text of the wildcard address for vmnl_net_address_make(), on which an IPv6 listener accepts IPv4 and IPv6 peers from every interface. */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/**
+ * \brief Version of the Internet Protocol of an address.
+ */
+typedef uint32_t VmnlNetAddressVersion;
+
+#define VMNL_NET_ADDRESS_IPV4 UINT32_C(4) /*!< IPv4. */
+#define VMNL_NET_ADDRESS_IPV6 UINT32_C(6) /*!< IPv6. */
 
 /**
  * \brief IP address with its port and scope.
@@ -63,27 +72,11 @@ typedef struct VmnlNetAddress {
 VMNL_NET_API bool vmnl_net_address_make(const char *ip_address, uint16_t port, VmnlNetAddress *address, VmnlNetError *error);
 
 /**
- * \brief Version of the Internet Protocol of an address.
- */
-typedef uint32_t VmnlNetAddressVersion;
-
-#define VMNL_NET_ADDRESS_IPV4 UINT32_C(4) /*!< IPv4. */
-#define VMNL_NET_ADDRESS_IPV6 UINT32_C(6) /*!< IPv6. */
-
-/**
  * \brief Gets the IP version of an address.
  * \param address Address to read.
  * \return #VMNL_NET_ADDRESS_IPV4 if \p address is IPv4, mapped as ::ffff:a.b.c.d, #VMNL_NET_ADDRESS_IPV6 otherwise.
  */
 VMNL_NET_API VmnlNetAddressVersion vmnl_net_address_version(const VmnlNetAddress *address);
-
-/**
- * \brief Compares two addresses.
- * \param address First address.
- * \param other Second address.
- * \return true if both have the same IP, port and scope, false otherwise.
- */
-VMNL_NET_API bool vmnl_net_address_is_equal(const VmnlNetAddress *address, const VmnlNetAddress *other);
 
 /**
  * \brief Writes the IP of an address as text.
@@ -98,6 +91,14 @@ VMNL_NET_API bool vmnl_net_address_is_equal(const VmnlNetAddress *address, const
  * \return true on success, false otherwise.
  */
 VMNL_NET_API bool vmnl_net_address_as_string(const VmnlNetAddress *address, char *bytes, size_t nbytes, VmnlNetError *error);
+
+/**
+ * \brief Compares two addresses.
+ * \param address First address.
+ * \param other Second address.
+ * \return true if both have the same IP, port and scope, false otherwise.
+ */
+VMNL_NET_API bool vmnl_net_address_is_equal(const VmnlNetAddress *address, const VmnlNetAddress *other);
 
 #ifdef __cplusplus
 }

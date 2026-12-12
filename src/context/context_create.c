@@ -1,5 +1,3 @@
-#include <vmnl/net/clock.h>
-
 #include "allocator/allocator_internal.h"
 #include "context/context_internal.h"
 #include "error/error_internal.h"

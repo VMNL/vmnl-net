@@ -4,8 +4,8 @@
 
 UTEST(vmnl_net_address_from_sockaddr, maps_ipv4_socket_address)
 {
-    const uint8_t bytes[4] = {192, 0, 2, 1};
-    const uint8_t expected[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1};
+    static const uint8_t bytes[4] = {192, 0, 2, 1};
+    static const uint8_t expected[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1};
     struct sockaddr_storage storage = {0};
     struct sockaddr_in ipv4 = {0};
     VmnlNetAddress address = {.scope = 3};
@@ -22,7 +22,7 @@ UTEST(vmnl_net_address_from_sockaddr, maps_ipv4_socket_address)
 
 UTEST(vmnl_net_address_from_sockaddr, converts_ipv6_socket_address)
 {
-    const uint8_t expected[16] = {0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
+    static const uint8_t expected[16] = {0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
     struct sockaddr_storage storage = {0};
     struct sockaddr_in6 ipv6 = {0};
     VmnlNetAddress address;
@@ -40,7 +40,7 @@ UTEST(vmnl_net_address_from_sockaddr, converts_ipv6_socket_address)
 
 UTEST(vmnl_net_address_from_sockaddr, keeps_mapped_ipv6_socket_address)
 {
-    const uint8_t bytes[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1};
+    static const uint8_t bytes[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1};
     struct sockaddr_storage storage = {0};
     struct sockaddr_in6 ipv6 = {0};
     VmnlNetAddress address;
@@ -54,7 +54,7 @@ UTEST(vmnl_net_address_from_sockaddr, keeps_mapped_ipv6_socket_address)
 
 UTEST(vmnl_net_address_from_sockaddr, reads_port_in_network_byte_order)
 {
-    const uint8_t port[2] = {0x12, 0x34};
+    static const uint8_t port[2] = {0x12, 0x34};
     struct sockaddr_storage storage = {0};
     struct sockaddr_in ipv4 = {0};
     VmnlNetAddress address;

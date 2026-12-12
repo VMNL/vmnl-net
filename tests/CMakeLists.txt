@@ -32,23 +32,6 @@ target_sources(vmnl_net_tests
     api/timer/timer_start_tests.c
     api/timer/timer_stop_tests.c
     api/timer/timer_destroy_tests.c
-    internal/list/list_entry_tests.c
-    internal/list/list_front_tests.c
-    internal/list/list_back_tests.c
-    internal/list/list_foreach_tests.c
-    internal/list/list_foreach_reverse_tests.c
-    internal/list/list_foreach_from_tests.c
-    internal/list/list_foreach_reverse_from_tests.c
-    internal/list/list_init_tests.c
-    internal/list/list_is_empty_tests.c
-    internal/list/list_size_tests.c
-    internal/list/list_insert_after_tests.c
-    internal/list/list_insert_before_tests.c
-    internal/list/list_push_front_tests.c
-    internal/list/list_push_back_tests.c
-    internal/list/list_remove_tests.c
-    internal/list/list_splice_tests.c
-    internal/list/list_rotate_left_tests.c
     api/buffer/buffer_create_tests.c
     api/buffer/buffer_size_tests.c
     api/buffer/buffer_capacity_tests.c
@@ -61,10 +44,6 @@ target_sources(vmnl_net_tests
     api/buffer/buffer_data_tests.c
     api/buffer/buffer_consume_tests.c
     api/buffer/buffer_destroy_tests.c
-    internal/buffer/buffer_describe_tests.c
-    internal/buffer/buffer_describe_pair_tests.c
-    internal/buffer/buffer_count_views_tests.c
-    internal/buffer/buffer_count_views_pair_tests.c
     api/buffer/flat/buffer_flat_create_tests.c
     api/buffer/flat/buffer_flat_resize_tests.c
     api/buffer/flat/buffer_flat_shrink_tests.c
@@ -90,28 +69,28 @@ target_sources(vmnl_net_tests
     api/buffer/chunked/buffer_chunked_consume_tests.c
     api/address/address_make_tests.c
     api/address/address_version_tests.c
-    api/address/address_is_equal_tests.c
     api/address/address_as_string_tests.c
-    internal/address/address_as_sockaddr_tests.c
-    internal/address/address_from_sockaddr_tests.c
-    internal/socket/system/socket_system_poll_events_tests.c
-    internal/socket/system/socket_system_ready_events_tests.c
-    internal/socket/system/socket_system_poll_timeout_tests.c
-    internal/socket/system/socket_system_check_views_tests.c
+    api/address/address_is_equal_tests.c
     api/socket/datagram/socket_datagram_create_tests.c
     $<$<NOT:$<PLATFORM_ID:Windows>>:api/socket/datagram/posix/socket_datagram_create_tests.c>
-    api/socket/datagram/socket_datagram_bind_tests.c
-    api/socket/datagram/socket_datagram_connect_tests.c
+    api/socket/datagram/socket_datagram_handle_tests.c
+    api/socket/datagram/socket_datagram_local_address_tests.c
+    api/socket/datagram/socket_datagram_peer_address_tests.c
     api/socket/datagram/socket_datagram_set_broadcast_tests.c
     api/socket/datagram/socket_datagram_set_receive_buffer_size_tests.c
     api/socket/datagram/socket_datagram_set_send_buffer_size_tests.c
-    api/socket/datagram/socket_datagram_local_address_tests.c
-    api/socket/datagram/socket_datagram_handle_tests.c
+    api/socket/datagram/socket_datagram_set_receive_limit_tests.c
+    api/socket/datagram/socket_datagram_bind_tests.c
+    api/socket/datagram/socket_datagram_connect_tests.c
     api/socket/datagram/socket_datagram_wait_for_tests.c
     $<$<NOT:$<PLATFORM_ID:Windows>>:api/socket/datagram/posix/socket_datagram_wait_for_tests.c>
     api/socket/datagram/socket_datagram_send_tests.c
+    api/socket/datagram/socket_datagram_send_views_tests.c
     api/socket/datagram/socket_datagram_send_to_tests.c
+    api/socket/datagram/socket_datagram_send_to_views_tests.c
+    api/socket/datagram/socket_datagram_receive_tests.c
     api/socket/datagram/socket_datagram_receive_views_tests.c
+    api/socket/datagram/socket_datagram_receive_from_tests.c
     api/socket/datagram/socket_datagram_receive_from_views_tests.c
     api/socket/datagram/socket_datagram_destroy_tests.c
 )
@@ -119,7 +98,29 @@ target_sources(vmnl_net_tests
 if(NOT BUILD_SHARED_LIBS)
     target_sources(vmnl_net_tests
       PRIVATE
-        internal/socket/system/socket_system_dual_stack_tests.c
+        internal/list/list_entry_tests.c
+        internal/list/list_front_tests.c
+        internal/list/list_back_tests.c
+        internal/list/list_foreach_tests.c
+        internal/list/list_foreach_reverse_tests.c
+        internal/list/list_foreach_from_tests.c
+        internal/list/list_foreach_reverse_from_tests.c
+        internal/list/list_init_tests.c
+        internal/list/list_is_empty_tests.c
+        internal/list/list_size_tests.c
+        internal/list/list_insert_after_tests.c
+        internal/list/list_insert_before_tests.c
+        internal/list/list_push_front_tests.c
+        internal/list/list_push_back_tests.c
+        internal/list/list_remove_tests.c
+        internal/list/list_splice_tests.c
+        internal/list/list_rotate_left_tests.c
+        internal/buffer/buffer_describe_tests.c
+        internal/buffer/buffer_describe_pair_tests.c
+        internal/buffer/buffer_count_views_tests.c
+        internal/buffer/buffer_count_views_pair_tests.c
+        internal/address/address_as_sockaddr_tests.c
+        internal/address/address_from_sockaddr_tests.c
         $<$<NOT:$<PLATFORM_ID:Windows>>:
             internal/error/posix/error_from_system_tests.c
             internal/error/posix/error_from_last_system_tests.c
@@ -130,6 +131,7 @@ if(NOT BUILD_SHARED_LIBS)
         >
     )
 endif()
+
 
 target_include_directories(vmnl_net_tests SYSTEM PRIVATE ${utest_SOURCE_DIR})
 target_include_directories(vmnl_net_tests PRIVATE ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/tests)

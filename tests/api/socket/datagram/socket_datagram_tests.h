@@ -7,18 +7,12 @@
 #define VMNL_NET_SOCKET_DATAGRAM_TESTS_H
 
 #include <vmnl/net/allocator.h>
-#include <vmnl/net/clock.h>
 #include <vmnl/net/context.h>
 
+#include "api/socket/socket_tests.h"
 #include "socket/datagram/socket_datagram_internal.h"
 
 #include "utest.h"
-
-#ifdef _WIN32
-#include <winsock2.h>
-#else
-#include <fcntl.h>
-#endif
 
 #define NTYPES          2 /*!< Elements of #types, the count of UTEST_I. */
 #define RECEIVE_TIMEOUT VMNL_NET_NANOSECONDS_PER_SECOND /*!< Time a helper waits for a datagram, as the system may deliver it later. */
@@ -114,23 +108,6 @@ static const struct DatagramType types[NTYPES] = {
 };
 
 /**
- * \brief Checks whether the child processes inherit a socket, which each system reads its own way.
- * \param handle Native handle of the socket.
- * \return true if a child process inherits \p handle, false otherwise.
- */
-static inline bool is_inherited(VmnlNetHandle handle)
-{
-#ifdef _WIN32
-    DWORD flags = 0;
-
-    /* NOLINTNEXTLINE(performance-no-int-to-ptr) */
-    return GetHandleInformation((HANDLE) handle, &flags) != false && (flags & HANDLE_FLAG_INHERIT) != 0;
-#else
-    return ((unsigned int) fcntl(handle, F_GETFD) & (unsigned int) FD_CLOEXEC) == 0;
-#endif
-}
-
-/**
  * \brief Operations of a type without broadcast nor system buffer, for the cases no real type triggers.
  */
 static const struct VmnlNetSocketDatagramOps unsupported_ops = {0};
@@ -183,11 +160,11 @@ static inline bool send_to(VmnlNetSocketDatagram *netsock, const VmnlNetAddress 
     VmnlNetBufferView view = {.data = (uint8_t *) bytes, .size = (VmnlNetBufferViewSize) nbytes};
     VmnlNetError error = UINT32_MAX;
 
-    return vmnl_net_socket_datagram_send_to(netsock, address, &view, 1, &error) == nbytes && error == VMNL_NET_SUCCESS;
+    return vmnl_net_socket_datagram_send_to_views(netsock, address, &view, 1, &error) == nbytes && error == VMNL_NET_SUCCESS;
 }
 
 /**
- * \brief Waits for a datagram for #RECEIVE_TIMEOUT at most, then calls vmnl_net_socket_datagram_receive().
+ * \brief Waits for a datagram for #RECEIVE_TIMEOUT at most, then calls vmnl_net_socket_datagram_receive_views().
  * \param netsock Connected socket to receive from.
  * \param views Space to fill, in order.
  * \param nviews Number of elements of \p views.
@@ -197,11 +174,11 @@ static inline bool send_to(VmnlNetSocketDatagram *netsock, const VmnlNetAddress 
 static inline size_t receive_waiting(VmnlNetSocketDatagram *netsock, const VmnlNetBufferView *views, size_t nviews, VmnlNetError *error)
 {
     (void) vmnl_net_socket_datagram_wait_for(netsock, VMNL_NET_SOCKET_READABLE, RECEIVE_TIMEOUT, NULL);
-    return vmnl_net_socket_datagram_receive(netsock, views, nviews, error);
+    return vmnl_net_socket_datagram_receive_views(netsock, views, nviews, error);
 }
 
 /**
- * \brief Waits for a datagram for #RECEIVE_TIMEOUT at most, then calls vmnl_net_socket_datagram_receive_from().
+ * \brief Waits for a datagram for #RECEIVE_TIMEOUT at most, then calls vmnl_net_socket_datagram_receive_from_views().
  * \param netsock Socket to receive from.
  * \param views Space to fill, in order.
  * \param nviews Number of elements of \p views.
@@ -212,7 +189,7 @@ static inline size_t receive_waiting(VmnlNetSocketDatagram *netsock, const VmnlN
 static inline size_t receive_from_waiting(VmnlNetSocketDatagram *netsock, const VmnlNetBufferView *views, size_t nviews, VmnlNetAddress *address, VmnlNetError *error)
 {
     (void) vmnl_net_socket_datagram_wait_for(netsock, VMNL_NET_SOCKET_READABLE, RECEIVE_TIMEOUT, NULL);
-    return vmnl_net_socket_datagram_receive_from(netsock, views, nviews, address, error);
+    return vmnl_net_socket_datagram_receive_from_views(netsock, views, nviews, address, error);
 }
 
 /**

@@ -78,7 +78,7 @@ UTEST(vmnl_net_address_as_string, writes_unspecified_ipv4_address)
 
 UTEST(vmnl_net_address_as_string, writes_zeroed_address_as_ipv6)
 {
-    const VmnlNetAddress address = {0};
+    VmnlNetAddress address = {0};
     char text[VMNL_NET_ADDRESS_AS_STRING_SIZE];
 
     ASSERT_TRUE(vmnl_net_address_as_string(&address, text, sizeof text, NULL));

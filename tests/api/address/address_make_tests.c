@@ -4,7 +4,7 @@
 
 UTEST(vmnl_net_address_make, maps_ipv4_address)
 {
-    const uint8_t expected[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1};
+    static const uint8_t expected[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1};
     VmnlNetError error = UINT32_MAX;
     VmnlNetAddress address;
 
@@ -15,7 +15,7 @@ UTEST(vmnl_net_address_make, maps_ipv4_address)
 
 UTEST(vmnl_net_address_make, makes_ipv6_address)
 {
-    const uint8_t expected[16] = {0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
+    static const uint8_t expected[16] = {0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
     VmnlNetError error = UINT32_MAX;
     VmnlNetAddress address;
 
@@ -24,9 +24,21 @@ UTEST(vmnl_net_address_make, makes_ipv6_address)
     EXPECT_EQ(error, VMNL_NET_SUCCESS);
 }
 
+UTEST(vmnl_net_address_make, makes_ipv6_wildcard_from_any)
+{
+    static const uint8_t expected[16] = {0};
+    VmnlNetError error = UINT32_MAX;
+    VmnlNetAddress address;
+
+    EXPECT_TRUE(vmnl_net_address_make(VMNL_NET_ADDRESS_ANY, 8080, &address, &error));
+    EXPECT_EQ(memcmp(address.ip, expected, sizeof expected), 0);
+    EXPECT_EQ(vmnl_net_address_version(&address), VMNL_NET_ADDRESS_IPV6);
+    EXPECT_EQ(error, VMNL_NET_SUCCESS);
+}
+
 UTEST(vmnl_net_address_make, maps_ipv4_mapped_text)
 {
-    const uint8_t expected[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1};
+    static const uint8_t expected[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1};
     VmnlNetAddress address;
 
     EXPECT_TRUE(vmnl_net_address_make("::ffff:192.0.2.1", 8080, &address, NULL));
@@ -35,7 +47,7 @@ UTEST(vmnl_net_address_make, maps_ipv4_mapped_text)
 
 UTEST(vmnl_net_address_make, maps_mapped_text_in_hex)
 {
-    const uint8_t expected[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1};
+    static const uint8_t expected[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 0, 2, 1};
     VmnlNetAddress address;
 
     EXPECT_TRUE(vmnl_net_address_make("::ffff:c000:201", 8080, &address, NULL));
@@ -44,7 +56,7 @@ UTEST(vmnl_net_address_make, maps_mapped_text_in_hex)
 
 UTEST(vmnl_net_address_make, accepts_uppercase_hex)
 {
-    const uint8_t expected[16] = {0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xab};
+    static const uint8_t expected[16] = {0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xab};
     VmnlNetAddress address;
 
     EXPECT_TRUE(vmnl_net_address_make("2001:DB8::AB", 8080, &address, NULL));
@@ -172,7 +184,7 @@ UTEST(vmnl_net_address_make, accepts_zero_bytes)
 
 UTEST(vmnl_net_address_make, accepts_leading_zeros_in_ipv6_groups)
 {
-    const uint8_t expected[16] = {0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
+    static const uint8_t expected[16] = {0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
     VmnlNetAddress address;
 
     EXPECT_TRUE(vmnl_net_address_make("2001:0db8::0001", 8080, &address, NULL));
