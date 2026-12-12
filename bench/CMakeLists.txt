@@ -84,6 +84,30 @@ target_sources(vmnl_net_benchmarks
     socket/datagram/socket_datagram_receive_from_benchmarks.cpp
     socket/datagram/socket_datagram_receive_from_views_benchmarks.cpp
     socket/datagram/socket_datagram_destroy_benchmarks.cpp
+    socket/stream/socket_stream_create_benchmarks.cpp
+    socket/stream/socket_stream_handle_benchmarks.cpp
+    socket/stream/socket_stream_local_address_benchmarks.cpp
+    socket/stream/socket_stream_peer_address_benchmarks.cpp
+    socket/stream/socket_stream_set_no_delay_benchmarks.cpp
+    socket/stream/socket_stream_set_keep_alive_benchmarks.cpp
+    socket/stream/socket_stream_set_receive_buffer_size_benchmarks.cpp
+    socket/stream/socket_stream_set_send_buffer_size_benchmarks.cpp
+    socket/stream/socket_stream_connect_benchmarks.cpp
+    socket/stream/socket_stream_wait_for_benchmarks.cpp
+    socket/stream/socket_stream_send_benchmarks.cpp
+    socket/stream/socket_stream_send_views_benchmarks.cpp
+    socket/stream/socket_stream_receive_benchmarks.cpp
+    socket/stream/socket_stream_receive_views_benchmarks.cpp
+    socket/stream/socket_stream_shutdown_benchmarks.cpp
+    socket/stream/socket_stream_abort_benchmarks.cpp
+    socket/stream/socket_stream_destroy_benchmarks.cpp
+    socket/listener/socket_listener_create_benchmarks.cpp
+    socket/listener/socket_listener_handle_benchmarks.cpp
+    socket/listener/socket_listener_local_address_benchmarks.cpp
+    socket/listener/socket_listener_listen_benchmarks.cpp
+    socket/listener/socket_listener_accept_benchmarks.cpp
+    socket/listener/socket_listener_wait_for_benchmarks.cpp
+    socket/listener/socket_listener_destroy_benchmarks.cpp
 )
 
 target_link_libraries(vmnl_net_benchmarks
