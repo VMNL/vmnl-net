@@ -37,7 +37,7 @@ jobs:
 
       - name: Generate the documentation
         env:
-          DOXYGEN_THEME: theme/doxygen-awesome.css theme/doxygen-awesome-sidebar-only.css
+          DOXYGEN_THEME: theme/doxygen-awesome.css theme/doxygen-awesome-sidebar-only.css docs/theme.css
         run: cmake --workflow --preset docs
         timeout-minutes: 5
 
