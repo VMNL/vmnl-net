@@ -31,9 +31,6 @@ static const char *const vmnl_net_error_table[] = {
     [VMNL_NET_ETIMEDOUT] = "Connection timed out",
     [VMNL_NET_EPIPE] = "Broken pipe",
     [VMNL_NET_EMSGSIZE] = "Message too long",
-    [VMNL_NET_EAI_NONAME] = "Unknown host or service",
-    [VMNL_NET_EAI_AGAIN] = "Temporary failure in name resolution",
-    [VMNL_NET_EAI_FAIL] = "Non-recoverable failure in name resolution",
     [VMNL_NET_FSYSTEM] = "System error",
 };
 

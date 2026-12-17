@@ -142,21 +142,6 @@ UTEST(vmnl_net_error_as_string, returns_emsgsize_message)
     EXPECT_STREQ(vmnl_net_error_as_string(VMNL_NET_EMSGSIZE), "Message too long");
 }
 
-UTEST(vmnl_net_error_as_string, returns_eai_noname_message)
-{
-    EXPECT_STREQ(vmnl_net_error_as_string(VMNL_NET_EAI_NONAME), "Unknown host or service");
-}
-
-UTEST(vmnl_net_error_as_string, returns_eai_again_message)
-{
-    EXPECT_STREQ(vmnl_net_error_as_string(VMNL_NET_EAI_AGAIN), "Temporary failure in name resolution");
-}
-
-UTEST(vmnl_net_error_as_string, returns_eai_fail_message)
-{
-    EXPECT_STREQ(vmnl_net_error_as_string(VMNL_NET_EAI_FAIL), "Non-recoverable failure in name resolution");
-}
-
 UTEST(vmnl_net_error_as_string, returns_fsystem_message)
 {
     EXPECT_STREQ(vmnl_net_error_as_string(VMNL_NET_FSYSTEM), "System error");
@@ -164,7 +149,7 @@ UTEST(vmnl_net_error_as_string, returns_fsystem_message)
 
 UTEST(vmnl_net_error_as_string, returns_unknown_error_with_unused_code)
 {
-    EXPECT_STREQ(vmnl_net_error_as_string(VMNL_NET_EAI_FAIL + 1), "Unknown error");
+    EXPECT_STREQ(vmnl_net_error_as_string(VMNL_NET_EMSGSIZE + 1), "Unknown error");
 }
 
 UTEST(vmnl_net_error_as_string, returns_unknown_error_with_code_past_last)
