@@ -10,22 +10,15 @@
 
 UTEST(vmnl_net_clock_now, ticks_forward)
 {
-    size_t nseconds = 3;
+    size_t nreads = 100000;
     uint64_t previous = vmnl_net_clock_now();
-    uint64_t start = previous;
     uint64_t now;
 
-    for (size_t it = 0; it < nseconds; it++) {
-#ifdef _WIN32
-        Sleep(1000);
-#else
-        sleep(1);
-#endif
+    for (size_t it = 0; it < nreads; it++) {
         now = vmnl_net_clock_now();
-        EXPECT_GE(now, previous);
+        ASSERT_GE(now, previous);
         previous = now;
     }
-    EXPECT_GE(vmnl_net_clock_now() - start, nseconds * VMNL_NET_NANOSECONDS_PER_SECOND);
 }
 
 UTEST(vmnl_net_clock_now, advances_by_slept_time)
