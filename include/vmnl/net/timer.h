@@ -13,15 +13,15 @@
  * - A late periodic timer is called once, with its lateness, and its next deadlines do not shift.
  *
  * \par Writing a callback
- * \snippet example_timer_start.c callback
+ * \snippet example_context_advance.c callback
  *
  * \par Starting a timer
- * \snippet{trimleft} example_timer_start.c start
+ * \snippet{trimleft} example_context_advance.c start
  *
  * \par Advancing the context
- * \snippet{trimleft} example_timer_start.c advance
+ * \snippet{trimleft} example_context_advance.c advance
  *
- * \see \ref example_timer_start.c
+ * \see \ref example_context_advance.c
  * @{
  */
 
@@ -131,6 +131,6 @@ VMNL_NET_API void vmnl_net_timer_destroy(VmnlNetTimer *timer);
 /** @} */
 
 /**
- * \example example_timer_start.c
- * Starts a periodic timer and advances its context frame by frame.
+ * \example example_context_advance.c
+ * Fires a periodic timer from a loop that sleeps in the wait of a socket.
  */

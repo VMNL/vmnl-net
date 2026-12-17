@@ -15,6 +15,8 @@
  * The bytes arrive in order, once each, but a send may take only part of them, and a receive may get the bytes of several sends, or part of one.
  * An IPv6 socket also reaches IPv4 peers, through their address mapped as ::ffff:a.b.c.d.
  *
+ * \attention A context **MUST** exist while a stream socket is open, as a context starts Winsock, the sockets of Windows.
+ *
  * \par Types
  * The type is picked at creation, and an option that a type lacks fails with #VMNL_NET_ENOTSUP.
  *
@@ -28,10 +30,6 @@
  * | Keep-alive          | Yes          |
  * | System buffers      | Yes          |
  * \endif
- *
- * \par Creating a context
- * \attention A context **MUST** exist while a stream socket is open, as the contexts start the sockets of Windows.
- * \snippet{trimleft} example_socket_stream_basics.c create_context
  *
  * \par Connecting a TCP socket
  * The IP version of the socket comes from the remote address, with vmnl_net_address_version(), here the address of a listener.
@@ -47,8 +45,9 @@
  * The receive and the send take the buffer itself, and the bytes need no intermediate copy, see \ref Buffer.
  * \snippet{trimleft} example_socket_stream_echo.c echo_bytes
  *
- * \par Destroying a socket
- * \snippet{trimleft} example_socket_stream_basics.c destroy_socket
+ * \par Closing a connection
+ * vmnl_net_socket_stream_shutdown() ends the sending side, so the peer receives the bytes sent, then the end of the stream, while the socket still receives.
+ * vmnl_net_socket_stream_destroy() lets the system send the unsent bytes, then ends the stream, and vmnl_net_socket_stream_abort() drops them and resets the connection.
  *
  * \see \ref example_socket_stream_basics.c, \ref example_socket_stream_echo.c
  * @{
@@ -409,4 +408,9 @@ VMNL_NET_API void vmnl_net_socket_stream_destroy(VmnlNetSocketStream *netsock);
 /**
  * \example example_socket_stream_echo.c
  * Echoes bytes through a dynamic buffer, which a receive fills and a send empties in place.
+ */
+
+/**
+ * \example example_socket_stream_client.c
+ * Sends each line typed to an echo server, given by its IP address, and prints the bytes it sends back.
  */

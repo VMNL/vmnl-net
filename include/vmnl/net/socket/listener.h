@@ -11,9 +11,7 @@
  * No other listener can take its address and port, except on macOS in the cases that vmnl_net_socket_listener_listen() lists.
  * An IPv6 listener also accepts IPv4 peers, through their address mapped as ::ffff:a.b.c.d.
  *
- * \par Creating a context
  * \attention A context **MUST** exist while a listener is open, as the contexts start the sockets of Windows.
- * \snippet{trimleft} example_socket_stream_basics.c create_context
  *
  * \par Listening with TCP
  * The IP version of the listener comes from its address, with vmnl_net_address_version().
@@ -21,9 +19,6 @@
  *
  * \par Accepting a connection
  * \snippet{trimleft} example_socket_stream_basics.c accept
- *
- * \par Destroying a listener
- * \snippet{trimleft} example_socket_stream_basics.c destroy_socket
  *
  * \see \ref example_socket_stream_basics.c
  * @{

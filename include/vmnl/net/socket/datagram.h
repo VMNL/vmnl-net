@@ -38,9 +38,6 @@
  * \par Receiving a datagram
  * \snippet{trimleft} example_socket_datagram_basics.c receive_datagram
  *
- * \par Destroying a socket
- * \snippet{trimleft} example_socket_datagram_basics.c destroy_socket
- *
  * \see \ref example_socket_datagram_basics.c
  * @{
  */

@@ -38,9 +38,9 @@
  * \endif
  *
  * \par Example
- * \snippet example_error_as_string.c as_string
+ * \snippet{trimleft} example_socket_datagram_basics.c receive_datagram
  *
- * \see \ref example_error_as_string.c
+ * \see \ref example_socket_datagram_basics.c
  * @{
  */
 
@@ -105,8 +105,3 @@ VMNL_NET_API const char *vmnl_net_error_as_string(VmnlNetError error);
 #endif /* !VMNL_NET_ERROR_H */
 
 /** @} */
-
-/**
- * \example example_error_as_string.c
- * Checks a failed call and prints the message of its error.
- */

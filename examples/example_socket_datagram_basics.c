@@ -1,5 +1,8 @@
+#include <vmnl/net/address.h>
+#include <vmnl/net/buffer.h>
 #include <vmnl/net/clock.h>
 #include <vmnl/net/context.h>
+#include <vmnl/net/error.h>
 #include <vmnl/net/socket/datagram.h>
 
 #include <stdio.h>
@@ -36,8 +39,15 @@ int main(void)
     }
 
     // Binding gives the receiver an address that the sender can reach.
-    // We then read the port the system chose, which the sender needs.
-    if (vmnl_net_socket_datagram_bind(receiver, &address, &error) == false || vmnl_net_socket_datagram_local_address(receiver, &address, &error) == false) {
+    if (vmnl_net_socket_datagram_bind(receiver, &address, &error) == false) {
+        fprintf(stderr, "%s\n", vmnl_net_error_as_string(error));
+        vmnl_net_socket_datagram_destroy(receiver);
+        vmnl_net_context_destroy(context);
+        return 1;
+    }
+
+    // We then retrieve the port the system chose, which the sender needs.
+    if (vmnl_net_socket_datagram_local_address(receiver, &address, &error) == false) {
         fprintf(stderr, "%s\n", vmnl_net_error_as_string(error));
         vmnl_net_socket_datagram_destroy(receiver);
         vmnl_net_context_destroy(context);
@@ -63,22 +73,20 @@ int main(void)
 
     //! [receive_datagram]
     uint8_t bytes[512];
-    VmnlNetAddress peer;
+    VmnlNetAddress peer = {0};
 
     view = (VmnlNetBufferView) {.data = bytes, .size = sizeof bytes};
 
-    // The socket never blocks, so we wait for the datagram, for one second at most.
+    size_t nbytes = 0;
+
+    // The socket never blocks, so we wait for the datagram, for one second at most, then wait again if the receive finds nothing.
     // VMNL_NET_CLOCK_INF would wait without limit.
-    if (vmnl_net_socket_datagram_wait_for(receiver, VMNL_NET_SOCKET_READABLE, VMNL_NET_NANOSECONDS_PER_SECOND, &error) != VMNL_NET_SOCKET_READABLE) {
-        fprintf(stderr, "%s\n", vmnl_net_error_as_string(error));
-        vmnl_net_socket_datagram_destroy(sender);
-        vmnl_net_socket_datagram_destroy(receiver);
-        vmnl_net_context_destroy(context);
-        return 1;
+    while (vmnl_net_socket_datagram_wait_for(receiver, VMNL_NET_SOCKET_READABLE, VMNL_NET_NANOSECONDS_PER_SECOND, &error) == VMNL_NET_SOCKET_READABLE) {
+        nbytes = vmnl_net_socket_datagram_receive_from_views(receiver, &view, 1, &peer, &error);
+        if (error != VMNL_NET_EAGAIN) {
+            break;
+        }
     }
-
-    size_t nbytes = vmnl_net_socket_datagram_receive_from_views(receiver, &view, 1, &peer, &error);
-
     if (error != VMNL_NET_SUCCESS) {
         fprintf(stderr, "%s\n", vmnl_net_error_as_string(error));
         vmnl_net_socket_datagram_destroy(sender);
@@ -86,15 +94,14 @@ int main(void)
         vmnl_net_context_destroy(context);
         return 1;
     }
-    printf("%.*s\n", (int) nbytes, (const char *) bytes); // hello
+    // The peer is the sender, which got its port at its first send, so a reply goes back with vmnl_net_socket_datagram_send_to_views().
+    printf("%.*s from port %u\n", (int) nbytes, (const char *) bytes, (unsigned int) peer.port); // hello from port 54321, or another
     //! [receive_datagram]
 
-    //! [destroy_socket]
     // The sockets go before the context they need.
     vmnl_net_socket_datagram_destroy(sender);
     vmnl_net_socket_datagram_destroy(receiver);
     vmnl_net_context_destroy(context);
-    //! [destroy_socket]
 
     return 0;
 }

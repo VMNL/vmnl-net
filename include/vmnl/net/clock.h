@@ -6,14 +6,6 @@
  * \brief Monotonic clock in nanoseconds, for durations and timeouts.
  *
  * Times are nanoseconds in a uint64_t, from an unspecified origin.
- *
- * \par Measuring a duration
- * \snippet example_clock_elapsed.c elapsed
- *
- * \par Checking a timeout
- * \snippet example_clock_elapsed.c timeout
- *
- * \see \ref example_clock_elapsed.c
  * @{
  */
 
@@ -55,8 +47,3 @@ VMNL_NET_API uint64_t vmnl_net_clock_elapsed(uint64_t start);
 #endif /* !VMNL_NET_CLOCK_H */
 
 /** @} */
-
-/**
- * \example example_clock_elapsed.c
- * Measures a duration and checks a timeout with the monotonic clock.
- */

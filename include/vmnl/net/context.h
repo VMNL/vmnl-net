@@ -9,9 +9,9 @@
  * On Windows, it also starts the sockets, so a socket needs a context alive while it is open.
  *
  * \par Example
- * \snippet{trimleft} example_context_create.c create
+ * \snippet{trimleft} example_socket_datagram_basics.c create_context
  *
- * \see \ref example_context_create.c
+ * \see \ref example_socket_datagram_basics.c, \ref example_context_advance.c
  * @{
  */
 
@@ -73,8 +73,3 @@ VMNL_NET_API void vmnl_net_context_destroy(VmnlNetContext *context);
 #endif /* !VMNL_NET_CONTEXT_H */
 
 /** @} */
-
-/**
- * \example example_context_create.c
- * Creates a context and destroys it.
- */

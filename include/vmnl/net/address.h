@@ -9,13 +9,13 @@
  * IPv4 and IPv6 share one type, as an IPv4 address is stored mapped into IPv6.
  *
  * \par Making an address
- * \snippet example_address_basics.c make
+ * \snippet{trimleft} example_address_basics.c make
  *
  * \par Writing an address as text
- * \snippet example_address_basics.c as_string
+ * \snippet{trimleft} example_address_basics.c as_string
  *
  * \par Comparing two addresses
- * \snippet example_address_basics.c is_equal
+ * \snippet{trimleft} example_address_basics.c is_equal
  *
  * \see \ref example_address_basics.c
  * @{

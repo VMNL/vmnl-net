@@ -1,6 +1,6 @@
-set(VMNL_NET_BLOCKING_EXAMPLES socket_stream_echo)
+set(VMNL_NET_BLOCKING_EXAMPLES socket_stream_echo socket_stream_client)
 
-foreach(example version_string error_as_string allocator_set context_create clock_elapsed timer_start buffer_basics address_basics socket_datagram_basics socket_stream_basics socket_stream_echo)
+foreach(example allocator_set context_advance buffer_basics address_basics socket_datagram_basics socket_stream_basics socket_stream_echo socket_stream_client)
     add_executable(vmnl_net_example_${example} example_${example}.c)
     target_link_libraries(vmnl_net_example_${example}
       PRIVATE
