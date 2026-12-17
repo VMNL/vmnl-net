@@ -125,10 +125,12 @@ typedef uint32_t VmnlNetBufferType;
 #define VMNL_NET_BUFFER_DYNAMIC UINT32_C(3) /*!< Grows when full, one view. */
 #define VMNL_NET_BUFFER_CHUNKED UINT32_C(4) /*!< Grows by chunks, one view per chunk. */
 
+#define VMNL_NET_BUFFER_CHUNK_SIZE ((size_t) 16384) /*!< Bytes of every chunk of a chunked buffer, few enough for one view on every system. */
+
 /**
  * \brief Creates a buffer.
  * \param type Type of the buffer, one of #VMNL_NET_BUFFER_FLAT, #VMNL_NET_BUFFER_RING, #VMNL_NET_BUFFER_DYNAMIC or #VMNL_NET_BUFFER_CHUNKED.
- * \param capacity Bytes allocated up front, rounded up to whole chunks for a chunked buffer, 0 to allocate on the first write of a dynamic or chunked buffer.
+ * \param capacity Bytes allocated up front, rounded up to whole chunks of #VMNL_NET_BUFFER_CHUNK_SIZE bytes for a chunked buffer, 0 to allocate on the first write of a dynamic or chunked buffer.
  * \param error Error code of the call, nullable:
  * - #VMNL_NET_EINVAL: \p type is unknown, or \p capacity is 0 for a flat or ring buffer.
  * - #VMNL_NET_ENOMEM: memory allocation failure.
@@ -260,7 +262,7 @@ VMNL_NET_API bool vmnl_net_buffer_find(const VmnlNetBuffer *buffer, const void *
  * \param view First \p nbytes stored bytes, unchanged on failure.
  * \param error Error code of the call, nullable:
  * - #VMNL_NET_EINVAL: \p nbytes is 0, more than vmnl_net_buffer_size(), or more than #VMNL_NET_BUFFER_VIEW_SIZE_MAX.
- * - #VMNL_NET_ENOBUFS: \p buffer is chunked, and \p nbytes is more than a chunk holds.
+ * - #VMNL_NET_ENOBUFS: \p buffer is chunked, and \p nbytes is more than #VMNL_NET_BUFFER_CHUNK_SIZE.
  * \return true on success, false otherwise.
  */
 VMNL_NET_API bool vmnl_net_buffer_make_contiguous(VmnlNetBuffer *buffer, size_t nbytes, VmnlNetBufferView *view, VmnlNetError *error);

@@ -30,11 +30,6 @@
  */
 #define VMNL_NET_BUFFER_REALLOCATION_FACTOR 1.5
 
-/**
- * \brief Bytes of every chunk of a chunked buffer, few enough for one view on every system.
- */
-#define VMNL_NET_BUFFER_CHUNK_SIZE ((size_t) 16384)
-
 #ifdef __cplusplus
 extern "C" {
 #endif
