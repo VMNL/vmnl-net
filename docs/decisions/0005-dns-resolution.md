@@ -1,14 +1,16 @@
 # 0005 DNS resolution
 
 - Date: November 22, 2026
-- Status: proposed, to decide for 0.6.0
+- Status: proposed, to be decided for 0.6.0
 
 **Context and problem**
 
 Version 0.6.0 resolves host names to IPv4 and IPv6 addresses, and no library function may block the application's thread.
-The system's `getaddrinfo()` blocks. glibc waits 5 s for a name server before retrying, and tries twice by default.
+The system's `getaddrinfo()` blocks.
+glibc waits 5 s for a name server before retrying, and tries twice by default.
 Happy Eyeballs ([RFC 8305](https://www.rfc-editor.org/rfc/rfc8305)) races connections with non-blocking connects, a timer and the poll, which all fit one thread, but a blocking resolution delays the race.
-The App Store requires apps to work on IPv6-only networks, where `getaddrinfo()` turns an IPv4 literal into a synthesized IPv6 address. So a remote peer's address goes through the resolution even when it is a numeric IP.
+The App Store requires apps to work on IPv6-only networks, where `getaddrinfo()` turns an IPv4 literal into a synthesized IPv6 address.
+So a remote peer's address goes through the resolution even when it is a numeric IP.
 
 **Options considered**
 
@@ -19,7 +21,7 @@ The App Store requires apps to work on IPv6-only networks, where `getaddrinfo()`
 
 **Option chosen**
 
-None yet, to choose before the 0.6.0 resolution.
+None yet, to be chosen before the 0.6.0 resolution.
 Whatever the option, the resolution stays behind a library handle, so the option can change without breaking the API.
 
 The sources are in the [research log](../watch.md).

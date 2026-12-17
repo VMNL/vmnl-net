@@ -7,9 +7,9 @@
 
 Three runs of the comparison from [0003](0003-benchmark-comparison-in-the-ci.md) compared a base with a pull request that only changed the CI, so both sides built the same code.
 
-- On November 21, 2026, split over 5 jobs, `buffer_resize/ring/capacity:16384` moved by -13 % and `buffer_clear/chunked/bytes:4096` by -27 %. The 9 repetitions of the first stayed within 1 % on each side, so the test of `compare.py` reported its change as significant, with p < 0.001.
-- On November 21, 2026, split over 10 jobs, `timer_set_interval` moved by +22 %. Its base fell from 1.22 ns to 0.978 ns after the fourth repetition, within the same process.
-- On November 22, 2026, in a single job of 74 minutes, 18 of the 179 benchmarks moved by more than 5 %, 8 by more than 10 % and 2 by more than 20 %, up to +47 % on `buffer_create/dynamic/capacity:256`.
+- On November 21, 2026, split over 5 jobs, `buffer_resize/ring/capacity:16384` moved by -13% and `buffer_clear/chunked/bytes:4096` by -27%. The 9 repetitions of the first stayed within 1% on each side, so the test of `compare.py` reported its change as significant, with p < 0.001.
+- On November 21, 2026, split over 10 jobs, `timer_set_interval` moved by +22%. Its base fell from 1.22 ns to 0.978 ns after the fourth repetition, within the same process.
+- On November 22, 2026, in a single job of 74 minutes, 18 of the 179 benchmarks moved by more than 5%, 8 by more than 10% and 2 by more than 20%, up to +47% on `buffer_create/dynamic/capacity:256`.
 
 On the runners, times shift between two processes and even within one.
 The test of `compare.py` only sees the spread within each process, so it reports changes on identical code.
@@ -23,14 +23,19 @@ The test of `compare.py` only sees the spread within each process, so it reports
 
 **Option chosen**
 
-Option 4. `tools/compare_benchmarks.sh` builds the working tree and a base, runs both in turn, 9 times each in a new process, compares them with `compare.py` and plots the report with gnuplot. A run of a commit against itself measures the day's noise.
+Option 4.
+`tools/compare_benchmarks.sh` builds the working tree and a base, runs both in turn, 9 times each in a new process, compares them with `compare.py` and plots the report with gnuplot.
+A run of a commit against itself measures the day's noise.
 The CI builds the benchmarks and runs each one once, which catches a benchmark that no longer builds, crashes or skips with an error.
 
 **Reason**
 
-In an Ubuntu 24.04 container on the main maintainer's machine, five runs of the same code gave medians within 3.0 % of each other for `buffer_resize/ring/capacity:16384`, 4.6 % for `timer_set_interval` and 8.8 % for `buffer_clear/chunked/bytes:4096`, against 13 % to 27 % on the runners.
-On November 22, 2026, a run of a commit against itself on the same machine moved 3 of the 179 benchmarks by more than 5 % and none by more than 10 %, up to 8.8 % on `buffer_consume/chunked/bytes:65536`, against 47 % on the runners.
-The same day, running the two builds in turn, 9 times each in a new process, lowered the benchmarks that the test of `compare.py` reported as changed on identical code from 122 to 4 of 179, against 9 repetitions in a single process. Repetitions in one process miss the variation between processes, as Kalibera and Jones describe in [Rigorous Benchmarking in Reasonable Time](https://doi.org/10.1145/2464157.2464160) (ISMM 2013).
+In an Ubuntu 24.04 container on the main maintainer's machine, five runs of the same code gave medians within 3.0% of each other for `buffer_resize/ring/capacity:16384`, 4.6% for `timer_set_interval` and 8.8% for `buffer_clear/chunked/bytes:4096`, against 13% to 27% on the runners.
+On November 22, 2026, a run of a commit against itself on the same machine moved 3 of the 179 benchmarks by more than 5% and none by more than 10%, up to 8.8% on `buffer_consume/chunked/bytes:65536`, against 47% on the runners.
+The same day, running the two builds in turn, 9 times each in a new process, lowered the benchmarks that the test of `compare.py` reported as changed on identical code from 122 to 4 of 179, against 9 repetitions in a single process.
+Repetitions in one process miss the variation between processes, as Kalibera and Jones describe in [Rigorous Benchmarking in Reasonable Time](https://doi.org/10.1145/2464157.2464160) (ISMM 2013).
+On 25 benchmarks run against themselves, 9 repetitions in one process gave 12 false changes, random interleaving 6, 3 processes of 3 repetitions 5, and 9 processes of 1 repetition none.
+Timing by hand instead of pausing the timer made the run 43% longer without lowering the noise.
 Option 1 spreads a runner's jumps over both sides but does not lower them.
 Option 2 would run the code of any pull request from a fork on the virtual machine, which does not control its host's frequency either.
 Option 3 misses cache and memory effects, which decide between the timer structures.

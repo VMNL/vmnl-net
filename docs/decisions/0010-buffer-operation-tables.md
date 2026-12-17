@@ -16,7 +16,8 @@ Version 0.3.0 adds flat and chunked buffers, which would add a branch to every f
 
 **Option chosen**
 
-Option 3. Each kind fills a table with its operations, and the public functions call through it.
+Option 3.
+Each kind fills a table with its operations, and the public functions call through it.
 An operation shared by several kinds is written once and referenced from their tables.
 
 **Reason**

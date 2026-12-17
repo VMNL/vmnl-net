@@ -6,7 +6,8 @@
 **Context and problem**
 
 A socket never blocks, so a call that would wait fails with `VMNL_NET_EAGAIN`.
-Until the poller of [decision 0014](0014-polling.md), an application had to wait with the system's `poll()` or `WSAPoll()` on the native handle, or to retry in a loop. A non-blocking connection also needs a way to learn that it completed.
+Until the poller of [decision 0014](0014-polling.md), an application had to wait with the system's `poll()` or `WSAPoll()` on the native handle, or to retry in a loop.
+A non-blocking connection also needs a way to learn that it completed.
 
 **Options considered**
 
@@ -27,12 +28,14 @@ Option 2.
 **Reason**
 
 The wait hides the differences between `poll()` and `WSAPoll()`, like `POLLPRI`, which makes `WSAPoll()` fail.
-Returning `EINTR` was rejected, as only POSIX reports it. `WSAPoll()` documents no such error, and Windows runs a Ctrl-C handler in a new thread, so the wait goes on there anyway. Every handled signal, like `SIGCHLD` or the `SIGPROF` of a profiler, would also force each caller to retry with the time left.
+Returning `EINTR` was rejected, as only POSIX reports it.
+`WSAPoll()` documents no such error, and Windows runs a Ctrl-C handler in a new thread, so the wait goes on there anyway.
+Every handled signal, like `SIGCHLD` or the `SIGPROF` of a profiler, would also force each caller to retry with the time left.
 Option 1 would bring the system's headers and their differences into every application, and option 3 would leave 0.3.0 without a way to wait.
 
 **Consequences accepted**
 
-- A wait blocks the calling thread for at most its timeout.
+- A wait blocks the calling thread for at most its timeout, rounded up to whole milliseconds.
 - An application that reacts to Ctrl-C waits with a bounded timeout, and checks its own flag between two waits.
 - The poller of the context stays the way to wait on many sockets.
 

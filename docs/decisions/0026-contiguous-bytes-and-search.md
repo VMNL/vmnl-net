@@ -5,7 +5,9 @@
 
 **Context and problem**
 
-A parser reads a header, like a length prefix, from the first stored bytes, and looks for a delimiter, like `\r\n`, in the stored bytes. A ring buffer splits its bytes at the end of its block, and a chunked buffer at the end of each chunk. A header or a delimiter can then span two views, see [issue #34](https://github.com/VMNL/vmnl-net/issues/34).
+A parser reads a header, like a length prefix, from the first stored bytes, and looks for a delimiter, like `\r\n`, in the stored bytes.
+A ring buffer splits its bytes at the end of its block, and a chunked buffer at the end of each chunk.
+A header or a delimiter can then span two views, as [issue #34](https://github.com/VMNL/vmnl-net/issues/34) describes.
 
 **Options considered**
 
@@ -36,11 +38,13 @@ Option 2 for the first bytes, and option 2 for the search.
 
 **Reason**
 
-The view lets a parser read a header in place after one call, without a copy. Its size is exactly `nbytes`, so it is the same on every type.
-A chunked buffer keeps chunks of one size, which its prepare, resize and shrink rely on. It cannot make more bytes contiguous than a chunk holds without breaking them.
+The view lets a parser read a header in place after one call, without a copy.
+Its size is exactly `nbytes`, so it is the same on every type.
+A chunked buffer keeps chunks of one size, which its prepare, resize and shrink rely on.
+It cannot make more bytes contiguous than a chunk holds without breaking them.
 The offset lets a parser resume a search after the bytes it already searched, at each receive, instead of searching them again.
 
-**Consequences**
+**Consequences accepted**
 
 - A ring buffer swaps its bytes in O(n) of its capacity, and leaves no copy of them, so it still suits a secret.
 - A chunked buffer copies its bytes in O(n) of the stored bytes, and leaves a copy of the last ones in its free space.

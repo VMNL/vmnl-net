@@ -6,8 +6,10 @@
 **Context and problem**
 
 The buffers give their bytes as views, which the sockets pass to the system without copying the bytes.
-On POSIX, `sendmsg()` and `recvmsg()` take an array of `struct iovec`, a pointer then a `size_t`. A view has the same layout, so the array is cast.
-On Windows, `WSASend()` and `WSARecv()` take an array of `WSABUF`, a `ULONG` length then a pointer. A view does not match it, so each call would copy the views into a `WSABUF` array.
+On POSIX, `sendmsg()` and `recvmsg()` take an array of `struct iovec`, a pointer then a `size_t`.
+A view has the same layout, so the array is cast.
+On Windows, `WSASend()` and `WSARecv()` take an array of `WSABUF`, a `ULONG` length then a pointer.
+A view does not match it, so each call would copy the views into a `WSABUF` array.
 Windows sets no limit like `IOV_MAX` on that array, so a bounded copy would also split a send into batches.
 
 **Options considered**
@@ -17,10 +19,13 @@ Windows sets no limit like `IOV_MAX` on that array, so a bounded copy would also
 
 **Option chosen**
 
-Option 2. On Windows, a view holds a `uint32_t` size then the data pointer. Elsewhere, it holds the data pointer then a `size_t` size.
+Option 2.
+On Windows, a view holds a `uint32_t` size then the data pointer.
+Elsewhere, it holds the data pointer then a `size_t` size.
 `VmnlNetBufferViewSize` and `VMNL_NET_BUFFER_VIEW_SIZE_MAX` give the size's type and its maximum, so the buffers' code needs no `#ifdef`.
 The socket wrapper casts an array of views to the system's array, and static assertions in its header check the sizes and offsets of both types.
-A typedef of `struct iovec` or `WSABUF` was rejected. The field names would change between systems, and `buffer.h` would include the system headers.
+A typedef of `struct iovec` or `WSABUF` was rejected.
+The field names would change between systems, and `buffer.h` would include the system headers.
 
 **Reason**
 

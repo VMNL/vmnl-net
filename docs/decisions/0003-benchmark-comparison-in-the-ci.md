@@ -17,8 +17,10 @@ Times vary between runs, so a plain threshold between two runs would raise false
 
 **Option chosen**
 
-Option 1. On each pull request that changes the code, the benchmarks or the build, the CI builds the benchmarks of the pull request and its base, runs each 9 times on the same runner, and reports the comparison without blocking the merge.
-Option 3 ran alongside at first. It was dropped because a whole-suite instruction diff mixed setup with measurement and could not name the benchmark behind a change.
+Option 1.
+On each pull request that changes the code, the benchmarks or the build, the CI builds the benchmarks of the pull request and its base, runs each 9 times on the same runner, and reports the comparison without blocking the merge.
+Option 3 ran alongside at first.
+It was dropped because a whole-suite instruction diff mixed setup with measurement and could not name the benchmark behind a change.
 
 **Reason**
 
