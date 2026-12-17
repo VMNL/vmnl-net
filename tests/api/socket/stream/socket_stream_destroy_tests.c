@@ -38,6 +38,33 @@ UTEST_I(vmnl_net_socket_stream_destroy, frees_accepted_socket, NTYPES)
     vmnl_net_socket_stream_destroy(client);
 }
 
+UTEST_I(vmnl_net_socket_stream_destroy, sends_unsent_bytes_before_end_of_stream, NTYPES)
+{
+    static uint8_t received[65536];
+    VmnlNetError error = UINT32_MAX;
+    VmnlNetSocketStream *client = create_stream(utest_fixture->type);
+    VmnlNetSocketStream *server;
+    size_t nsent;
+    size_t nreceived = 0;
+    size_t nbytes = 1;
+
+    ASSERT_NE(client, NULL);
+    ASSERT_TRUE(connect_waiting(client, &utest_fixture->address));
+    server = accept_waiting(utest_fixture->listener, NULL, NULL);
+    ASSERT_NE(server, NULL);
+    nsent = send_until_full(client, &error);
+    ASSERT_EQ(error, VMNL_NET_EAGAIN);
+    vmnl_net_socket_stream_destroy(client);
+    while (nbytes != 0) {
+        (void) vmnl_net_socket_stream_wait_for(server, VMNL_NET_SOCKET_READABLE, CONNECT_TIMEOUT, NULL);
+        nbytes = vmnl_net_socket_stream_receive_views(server, &(VmnlNetBufferView) {.data = received, .size = sizeof received}, 1, &error);
+        nreceived += nbytes;
+    }
+    EXPECT_EQ(error, VMNL_NET_SUCCESS);
+    EXPECT_EQ(nreceived, nsent);
+    vmnl_net_socket_stream_destroy(server);
+}
+
 UTEST(vmnl_net_socket_stream_destroy, ignores_null_socket)
 {
     vmnl_net_allocator_set(malloc, realloc, counting_deallocate);

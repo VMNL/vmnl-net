@@ -32,6 +32,20 @@ UTEST_I(vmnl_net_socket_datagram_set_receive_limit, raises_size_to_max_size, NTY
     vmnl_net_buffer_destroy(buffer);
 }
 
+UTEST_I(vmnl_net_socket_datagram_set_receive_limit, keeps_receive_into_views_unlimited, NTYPES)
+{
+    static uint8_t bytes[VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE + 1];
+    bool ipv6 = utest_fixture->type->version == VMNL_NET_ADDRESS_IPV6;
+    VmnlNetBufferView view = {.data = bytes, .size = (ipv6 == true) ? VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE + 1 : VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE};
+    VmnlNetAddress address;
+
+    ASSERT_TRUE(vmnl_net_socket_datagram_set_receive_limit(utest_fixture->receiver, VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE, NULL));
+    ASSERT_EQ(vmnl_net_socket_datagram_send_to_views(utest_fixture->sender, &utest_fixture->receiver_address, &view, 1, NULL), (size_t) view.size);
+    EXPECT_EQ(receive_waiting(utest_fixture->receiver, &view, 1, NULL), (size_t) view.size);
+    ASSERT_EQ(vmnl_net_socket_datagram_send_to_views(utest_fixture->sender, &utest_fixture->receiver_address, &view, 1, NULL), (size_t) view.size);
+    EXPECT_EQ(receive_from_waiting(utest_fixture->receiver, &view, 1, &address, NULL), (size_t) view.size);
+}
+
 UTEST_I(vmnl_net_socket_datagram_set_receive_limit, rejects_zero_size, NTYPES)
 {
     VmnlNetError error = UINT32_MAX;
