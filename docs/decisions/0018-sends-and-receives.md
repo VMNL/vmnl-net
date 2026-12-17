@@ -1,11 +1,12 @@
 # 0018 Sends and receives
 
 - Date: November 26, 2026
-- Status: accepted
+- Status: superseded by [0032](0032-sends-and-receives.md)
 
 **Context and problem**
 
-The system socket sends and receives buffer views. The system calls behave differently on a call with no view, on a datagram larger than the views, on a half-closed connection and on a send with no address.
+The system socket sends and receives buffer views.
+The system calls behave differently on a call with no view, on a datagram larger than the views, on a half-closed connection and on a send with no address.
 
 **Options considered**
 
@@ -13,6 +14,8 @@ The system socket sends and receives buffer views. The system calls behave diffe
 2. Give one behavior on every system, and convert where a system differs.
 
 **Option chosen**
+
+[Decision 0032](0032-sends-and-receives.md) gives the current choice, which the sections Completed on November 27 and December 7, 2026 and Revised on December 12, 2026 below reached.
 
 Option 2.
 
@@ -25,7 +28,8 @@ Option 2.
 **Reason**
 
 An application writes one code path, and the same test gives the same results on Linux, macOS and Windows.
-A cut length with success everywhere was rejected, as the application could not tell a cut datagram from a whole one. Closing the receiving side was rejected, as Windows resets the connection when bytes arrive after `SD_RECEIVE`, unlike POSIX.
+A cut length with success everywhere was rejected, as the application could not tell a cut datagram from a whole one.
+Closing the receiving side was rejected, as Windows resets the connection when bytes arrive after `SD_RECEIVE`, unlike POSIX.
 
 **Consequences accepted**
 
@@ -41,7 +45,7 @@ A cut length with success everywhere was rejected, as the application could not 
 - A send or a receive takes at most `VMNL_NET_SOCKET_MAX_VIEWS` views, 1024, the IOV_MAX of Linux and macOS, and fails with `VMNL_NET_EMSGSIZE` above it. Windows took more views.
 - Views of more than INT_MAX bytes fail with `VMNL_NET_EINVAL`, which only macOS checked. The check adds the view sizes before each call.
 - A receive on an unbound socket fails with `VMNL_NET_EAGAIN`, as on POSIX, where Windows failed with WSAEINVAL.
-- A datagram holds up to `VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE` bytes, 65507, the UDP limit of IPv4, and fails with `VMNL_NET_EMSGSIZE` above, on IPv6 too. A dual-stack socket thus has one limit whatever the version of its peer, for 20 bytes less on IPv6. macOS sent a datagram of 65528 bytes over IPv6 and lost it, and its send buffer of 9216 bytes refused larger datagrams, so a datagram socket of macOS starts with a send buffer of 65536 bytes.
+- A datagram holds up to `VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE` bytes, 65507, the UDP limit of IPv4, and fails with `VMNL_NET_EMSGSIZE` above, on IPv6 too. A dual-stack socket thus has one limit whatever the version of its peer, for 20 bytes less on IPv6. The default send buffer of macOS refused larger datagrams, so a datagram socket on macOS starts with a send buffer of 65536 bytes, as the [research log](../watch.md#datagram-inputs-that-the-systems-treat-differently) shows.
 
 **Completed on December 7, 2026**
 

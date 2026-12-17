@@ -27,4 +27,4 @@ On macOS, TCP_NODELAY on an accepted connection that the peer had already reset 
 
 **Revised on December 12, 2026**
 
-- macOS no longer refuses the option on an accepted connection that the peer reset, as its stream sockets set `SONPX_SETOPTSHUT` of `SO_NP_EXTENSIONS`, which the sockets they accept inherit, as [decision 0022](0022-stream-sockets.md) explains. The accept still ignores a failure of the option.
+- macOS no longer refuses the option on an accepted connection that the peer reset, as its stream sockets set `SONPX_SETOPTSHUT` of `SO_NP_EXTENSIONS`, which the sockets they accept inherit, as [decision 0029](0029-connection-of-stream-sockets.md) explains. The accept still ignores a failure of the option.

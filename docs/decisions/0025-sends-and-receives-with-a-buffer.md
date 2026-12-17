@@ -5,7 +5,7 @@
 
 **Context and problem**
 
-The sockets send and receive views, as [decision 0018](0018-sends-and-receives.md) explains.
+The sockets send and receive views, as [decision 0032](0032-sends-and-receives.md) explains.
 To receive into a buffer, the application prepares views, receives into them, then commits the bytes received.
 To send from a buffer, it reads the views of the stored bytes, sends them, then consumes the bytes sent.
 Each step has a count to get right, and a send of a stream may take only part of the bytes.

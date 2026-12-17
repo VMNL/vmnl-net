@@ -24,7 +24,7 @@ Option 2.
 
 - A test checks an exact error where the library gives it, and where the systems give it the same way on every version tested.
 - Elsewhere, a test checks that the call succeeds or fails, as the header states.
-- A case that no test reaches the same way at each run stays documented without a test, like the rare conditions of [decision 0024](0024-behaviours-across-systems.md).
+- A case that no test reaches the same way at each run stays documented without a test, like the rare conditions of [decision 0030](0030-behaviors-across-systems.md).
 - A header names an error of the system only when it does not change between versions. The other errors fall under "Any other translated system error".
 - The research log keeps the exact answers, with the system, its version and the machine.
 

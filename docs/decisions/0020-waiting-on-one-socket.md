@@ -20,7 +20,7 @@ Option 2.
 
 - `vmnl_net_socket_datagram_wait_for()` takes `VMNL_NET_SOCKET_READABLE`, `VMNL_NET_SOCKET_WRITABLE` or both, from the shared header `socket.h`, and returns the ones that came. The stream family gets its own.
 - The timeout is in nanoseconds, like the clock and the timers, 0 to check without waiting and `VMNL_NET_CLOCK_INF` to wait without limit. It is rounded up to milliseconds, so the wait never ends early.
-- A timeout fails with `VMNL_NET_ETIMEDOUT`, so events only come back with `VMNL_NET_SUCCESS`.
+- A timeout fails with `VMNL_NET_ETIMEDOUT`, so events only come back with `VMNL_NET_SUCCESS`. The wait for a stream connection gives `VMNL_NET_EAGAIN` instead, as [decision 0029](0029-connection-of-stream-sockets.md) explains.
 - An error waiting for the next call makes the socket ready for every event asked, so the next receive or send reports it.
 - A signal never ends the wait. POSIX interrupts `poll()` with `EINTR` whenever a handled signal comes, and the wait goes on for the time left.
 

@@ -34,5 +34,6 @@ None yet, to choose for 0.6.0. Option 2 is the one explored so far, and these qu
 - How a notifier wakes the wait from another thread.
 
 Whatever the option, the Handle base comes with the wait, so its operations follow the option chosen.
+The wait also marks a connecting stream socket connected once it reports it writable, so the application no longer waits for `VMNL_NET_SOCKET_STREAM_CONNECTED` itself, as [decision 0029](0029-connection-of-stream-sockets.md) expects.
 
 The sources are in the [research log](../watch.md).
