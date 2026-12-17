@@ -29,13 +29,13 @@ struct VmnlNetTimer {
     struct VmnlNetListLink link; /*!< Link in the active timers of the context it was started in, sorted by deadline, to itself while inactive. */
     VmnlNetTimerCallback callback; /*!< Function called at each expiration. */
     void *data; /*!< Pointer given to #callback, nullable. */
-    uint64_t deadline; /*!< Time of the next expiration, in nanoseconds of vmnl_net_clock_now(), meaningful while active. */
+    uint64_t deadline; /*!< Time of the next expiration, in nanoseconds of the clock given to vmnl_net_context_advance(), meaningful while active. */
     uint64_t interval; /*!< Nanoseconds between two deadlines, 0 for a one-shot timer. */
 };
 
 /**
  * \brief Computes the deadline a delay after a time, without wrapping around.
- * \param time Time in nanoseconds of vmnl_net_clock_now().
+ * \param time Time in nanoseconds of the clock given to vmnl_net_context_advance().
  * \param delay Nanoseconds after \p time.
  * \return \p time + \p delay, #VMNL_NET_CLOCK_INF if the sum does not fit.
  */

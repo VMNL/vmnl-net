@@ -44,7 +44,7 @@ struct VmnlNetBufferSpan {
 
 /**
  * \brief Operations of one type of buffer.
- * \attention An operation **MUST** be called once its public function checked the arguments, as it does not check them again.
+ * \attention An operation **MUST** only be called after its public function checked the arguments, as it does not check them again.
  */
 struct VmnlNetBufferOps {
     VmnlNetBuffer *(*create)(const struct VmnlNetBufferOps *ops, size_t capacity, VmnlNetError *error); /*!< Implements vmnl_net_buffer_create(), receiving this table as ops. */
@@ -463,7 +463,7 @@ bool vmnl_net_buffer_chunked_commit(VmnlNetBuffer *buffer, size_t nbytes, VmnlNe
  * \param offset Stored bytes to skip, fewer than the stored ones.
  * \param views Stored bytes from \p offset, one view per chunk, in order.
  * \param nviews Number of elements of \p views on input, number of views filled on output.
- * \return Number of bytes described, fewer than the stored ones when \p views is too small, 0 with no view filled when \p views has no element.
+ * \return Number of bytes described, fewer than the stored ones after \p offset when \p views is too small, 0 with no view filled when \p views has no element.
  * \remark Skips the chunks before \p offset from the first one, in O(n), and stops at the first empty chunk, as the stored bytes have no gap.
  */
 size_t vmnl_net_buffer_chunked_data(const VmnlNetBuffer *buffer, size_t offset, VmnlNetBufferView *views, size_t *nviews);

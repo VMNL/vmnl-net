@@ -8,10 +8,10 @@
  * A listener is created with a type, like #VMNL_NET_SOCKET_LISTENER_TCP, listens on a local address, then accepts each connection as a VmnlNetSocketStream of the matching type.
  * A listener never blocks, so an accept without a waiting connection fails with #VMNL_NET_EAGAIN, and vmnl_net_socket_listener_wait_for() tells when one waits.
  * A listener can bind again at once to a port whose connections wait in TIME_WAIT.
- * No other listener can take its address and port, except on macOS in the cases that vmnl_net_socket_listener_listen() lists.
+ * No other listener can take its address and port, except on macOS in the cases of the table below.
  * An IPv6 listener also accepts IPv4 peers, through their address mapped as ::ffff:a.b.c.d.
  *
- * \attention A context **MUST** exist while a listener is open, as the contexts start the sockets of Windows.
+ * \attention A context **MUST** exist while a listener is open, as a context starts Winsock, the sockets of Windows.
  *
  * \par Listening with TCP
  * The IP version of the listener comes from its address, with vmnl_net_address_version().
@@ -21,6 +21,17 @@
  * \snippet{trimleft} example_socket_stream_basics.c accept
  *
  * \see \ref example_socket_stream_basics.c
+ *
+ * \par Differences between systems
+ * The \ref Socket page lists the differences that the families share.
+ * \if MAN
+ * The HTML documentation lists them in a table.
+ * \else
+ * | Case | Linux | macOS | Windows |
+ * |------|-------|-------|---------|
+ * | A listen on the wildcard and on a specific address of the same version and port, in either order | Fails with #VMNL_NET_EADDRINUSE | Succeeds | Fails with #VMNL_NET_EADDRINUSE or #VMNL_NET_EACCES |
+ * | A listen of an IPv6 listener on the wildcard, on the port of an IPv4 listener on the wildcard | Fails with #VMNL_NET_EADDRINUSE | Succeeds | Fails with #VMNL_NET_EADDRINUSE |
+ * \endif
  * @{
  */
 
@@ -61,8 +72,6 @@ typedef uint32_t VmnlNetSocketListenerType;
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return Created socket on success, NULL otherwise.
- * \remark The socket must be destroyed with vmnl_net_socket_listener_destroy().
- * \remark A program that the process starts does not inherit the socket, except one that another thread starts during the creation, on macOS.
  */
 VMNL_NET_API VMNL_NET_NODISCARD VmnlNetSocketListener *vmnl_net_socket_listener_create(VmnlNetSocketListenerType type, VmnlNetAddressVersion version, VmnlNetError *error);
 
@@ -87,7 +96,7 @@ VMNL_NET_API VmnlNetHandle vmnl_net_socket_listener_handle(const VmnlNetSocketLi
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.
- * \remark Gives the port the system chose after a listen on #VMNL_NET_ADDRESS_ANY_PORT. Before it, Linux and macOS give the wildcard address of the socket's version with port 0, while Windows refuses the call.
+ * \remark Gives the port the system chose after a listen on #VMNL_NET_ADDRESS_ANY_PORT.
  */
 VMNL_NET_API bool vmnl_net_socket_listener_local_address(const VmnlNetSocketListener *netsock, VmnlNetAddress *address, VmnlNetError *error);
 
@@ -106,7 +115,6 @@ VMNL_NET_API bool vmnl_net_socket_listener_local_address(const VmnlNetSocketList
  * - Any other translated system error.
  * \return true on success, false otherwise.
  * \remark Binds and listens in one call, so a listener always has the address it was given, as POSIX would bind an unbound one to a port of its choice and Windows would refuse it.
- * \remark macOS lets a specific address and the wildcard of the same version listen on one port, in either order, and an IPv6 listener on the wildcard listen on the port of an IPv4 listener on the wildcard.
  * \remark Asks the system for a queue of SOMAXCONN waiting connections, which it may shorten to its own limit.
  */
 VMNL_NET_API bool vmnl_net_socket_listener_listen(VmnlNetSocketListener *netsock, const VmnlNetAddress *address, VmnlNetError *error);
@@ -129,8 +137,7 @@ VMNL_NET_API bool vmnl_net_socket_listener_listen(VmnlNetSocketListener *netsock
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return Accepted socket on success, NULL otherwise.
- * \remark The accepted socket has the stream type that matches the listener, and must be destroyed with vmnl_net_socket_stream_destroy().
- * \remark A program that the process starts does not inherit the accepted socket, except one that another thread starts during the accept, on macOS.
+ * \remark The accepted socket has the stream type that matches the listener.
  */
 VMNL_NET_API VMNL_NET_NODISCARD VmnlNetSocketStream *vmnl_net_socket_listener_accept(VmnlNetSocketListener *netsock, VmnlNetAddress *address, VmnlNetError *error);
 

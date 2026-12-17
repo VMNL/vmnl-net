@@ -31,7 +31,7 @@
 
 #define VMNL_NET_ADDRESS_AS_STRING_SIZE 46 /*!< Size of a text that holds any address, null byte included. */
 #define VMNL_NET_ADDRESS_ANY_PORT       UINT16_C(0) /*!< Port that lets the system choose a free one at the bind or the listen. */
-#define VMNL_NET_ADDRESS_ANY            "::" /*!< Text of the wildcard address for vmnl_net_address_make(), on which an IPv6 listener accepts IPv4 and IPv6 peers from every interface. */
+#define VMNL_NET_ADDRESS_ANY            "::" /*!< Text of the wildcard address for vmnl_net_address_make(), on which an IPv6 listener accepts IPv4 and IPv6 peers from every interface. An IPv4 socket, like on a host without IPv6, takes 0.0.0.0 instead. */
 
 #ifdef __cplusplus
 extern "C" {
@@ -62,7 +62,7 @@ typedef struct VmnlNetAddress {
  * The texts 192.0.2.1 and ::ffff:192.0.2.1 make the same IPv4 address.
  * A host name, like localhost, is not resolved.
  * The scope of the address made is 0.
- * \param ip_address Text of the IP address, without brackets nor zone, like the \%1 of fe80::1\%1.
+ * \param ip_address Text of the IP address, without brackets or zone, like the \%1 of fe80::1\%1.
  * \param port Port in host byte order.
  * \param address Address made, unchanged on failure.
  * \param error Error code of the call, nullable:

@@ -188,7 +188,7 @@ void vmnl_net_socket_system_no_inheritance(struct VmnlNetSocketSystem *netsock);
  * \brief Lets a listener rebind a port whose connections wait in TIME_WAIT.
  *
  * Linux and Windows still refuse a second listener on the same address and port, or on the same port when either address is the wildcard.
- * macOS lets some addresses share a listening port, as vmnl_net_socket_listener_listen() tells.
+ * macOS lets some addresses share a listening port, as the \ref SocketListener page tells.
  * \param netsock Socket to set.
  * \param error Error code of the call, nullable:
  * - #VMNL_NET_ENOBUFS or #VMNL_NET_ENOMEM: the system lacks memory, on macOS.
@@ -370,7 +370,7 @@ bool vmnl_net_socket_system_accept(struct VmnlNetSocketSystem *netsock, struct V
  * - #VMNL_NET_EACCES: \p address is a broadcast address without vmnl_net_socket_system_set_broadcast(), or a firewall or a security rule forbids the connection, on Linux.
  * - #VMNL_NET_EPERM: the same cases as #VMNL_NET_EACCES, on Linux.
  * - #VMNL_NET_EADDRINUSE: the local address is already in use.
- * - #VMNL_NET_EADDRNOTAVAIL: \p address is a wildcard like 0.0.0.0 on a datagram socket of Windows, its port is 0 on macOS, or no ephemeral port is left on Linux.
+ * - #VMNL_NET_EADDRNOTAVAIL: \p address is a wildcard like 0.0.0.0 on a datagram socket of Windows, its port is 0 on macOS or on a stream socket of Windows, or no ephemeral port is left on Linux.
  * - #VMNL_NET_EAGAIN: the routing cache lacks entries, on Linux.
  * - #VMNL_NET_EINVAL: a link-local \p address has a scope naming no interface, on macOS.
  * - #VMNL_NET_ENOBUFS: the system lacks buffers, on macOS and Windows.
@@ -382,7 +382,7 @@ bool vmnl_net_socket_system_accept(struct VmnlNetSocketSystem *netsock, struct V
  * \remark A new connect on a connecting stream socket fails with EALREADY everywhere. Once connected, Linux accepts the first new connect while macOS and Windows give EISCONN, so a connect() that succeeds on a stream socket with #VMNL_NET_SOCKET_SYSTEM_FLAG_HAS_PEER adds #VMNL_NET_SOCKET_SYSTEM_FLAG_CONNECTED and gives #VMNL_NET_EISCONN.
  * \remark Fails with #VMNL_NET_EISCONN without a system call on a stream socket with #VMNL_NET_SOCKET_SYSTEM_FLAG_CONNECTED, on POSIX, as Linux starts a new connection once the peer reset it and macOS gives the reset then EINVAL, while Windows gives EISCONN.
  * \remark After a failed stream connection, Linux gives its error while no call gave it, then ECONNABORTED, macOS refuses the connect with an error that changes with its version, and Windows starts a new connection.
- * \remark Passes a wildcard address and port 0 to the system. Linux and macOS connect a datagram socket to the host itself for a wildcard, while Windows refuses it, and port 0 fails on macOS only.
+ * \remark Passes a wildcard address and port 0 to the system. Linux and macOS connect a datagram socket to the host itself for a wildcard, while Windows refuses it. Port 0 fails on macOS, and on Windows for a stream socket, while Linux refuses the stream connection later.
  * \remark macOS reports a refusal pending on a datagram socket at the connect, and connects the socket anyway, so the connect fails while macOS then refuses an address with EISCONN.
  * \remark Sets SIO_UDP_CONNRESET again once a datagram socket is connected, on Windows, and gives false if this fails, while the socket stays connected with both flags.
  * \attention \p netsock **MUST** never listen.
