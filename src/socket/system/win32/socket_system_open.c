@@ -20,8 +20,12 @@ bool vmnl_net_socket_system_open(int family, int type, struct VmnlNetSocketSyste
         return false;
     }
     if (type == SOCK_DGRAM) {
-        if (WSAIoctl(sock.handle, SIO_UDP_CONNRESET, &(int) {0}, sizeof(int), NULL, 0, &(DWORD) {0}, NULL, NULL) == SOCKET_ERROR || WSAIoctl(sock.handle, SIO_UDP_NETRESET, &(int) {0}, sizeof(int), NULL, 0, &(DWORD) {0}, NULL, NULL) == SOCKET_ERROR || vmnl_net_socket_system_reuse_address(&sock, error) == false) {
+        if (WSAIoctl(sock.handle, SIO_UDP_CONNRESET, &(int) {0}, sizeof(int), NULL, 0, &(DWORD) {0}, NULL, NULL) == SOCKET_ERROR || WSAIoctl(sock.handle, SIO_UDP_NETRESET, &(int) {0}, sizeof(int), NULL, 0, &(DWORD) {0}, NULL, NULL) == SOCKET_ERROR) {
             vmnl_net_error_set(error, vmnl_net_error_from_last_system());
+            vmnl_net_socket_system_close(&sock);
+            return false;
+        }
+        if (vmnl_net_socket_system_reuse_address(&sock, error) == false) {
             vmnl_net_socket_system_close(&sock);
             return false;
         }

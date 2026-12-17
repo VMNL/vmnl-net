@@ -13,15 +13,15 @@
  * - A late periodic timer is called once, with its lateness, and its next deadlines do not shift.
  *
  * \par Writing a callback
- * \snippet example_timer_start.c callback
+ * \snippet example_context_advance.c callback
  *
  * \par Starting a timer
- * \snippet{trimleft} example_timer_start.c start
+ * \snippet{trimleft} example_context_advance.c start
  *
  * \par Advancing the context
- * \snippet{trimleft} example_timer_start.c advance
+ * \snippet{trimleft} example_context_advance.c advance
  *
- * \see \ref example_timer_start.c
+ * \see \ref example_context_advance.c
  * @{
  */
 
@@ -47,7 +47,7 @@ typedef struct VmnlNetTimer VmnlNetTimer;
  * \param timer Expired timer.
  * \param lateness Nanoseconds since the deadline. A periodic timer also missed \p lateness / interval deadlines.
  * \param data Pointer given with the callback, nullable.
- * \remark It can start, stop, change or destroy any timer, its own included.
+ * \remark It can start, stop, change or destroy any timer, its own included, but not the context that calls it.
  */
 typedef void (*VmnlNetTimerCallback)(VmnlNetTimer *timer, uint64_t lateness, void *data);
 
@@ -79,8 +79,8 @@ VMNL_NET_API uint64_t vmnl_net_timer_interval(const VmnlNetTimer *timer);
 /**
  * \brief Gets the time left before the next deadline of a timer.
  * \param timer Timer to read.
- * \param now Current time, see vmnl_net_clock_now().
- * \return Nanoseconds before the next deadline of \p timer, 0 if it passed, #VMNL_NET_CLOCK_INF if it stopped at #VMNL_NET_CLOCK_INF.
+ * \param now Current time, from the clock given to vmnl_net_context_advance().
+ * \return Nanoseconds before the next deadline of \p timer, 0 if it passed, #VMNL_NET_CLOCK_INF if its deadline is capped at #VMNL_NET_CLOCK_INF.
  * \attention \p timer **MUST** be active, as an inactive timer has no deadline.
  */
 VMNL_NET_API uint64_t vmnl_net_timer_remaining(const VmnlNetTimer *timer, uint64_t now);
@@ -94,7 +94,7 @@ VMNL_NET_API uint64_t vmnl_net_timer_remaining(const VmnlNetTimer *timer, uint64
 VMNL_NET_API void vmnl_net_timer_set_callback(VmnlNetTimer *timer, VmnlNetTimerCallback callback, void *data);
 
 /**
- * \brief Sets the interval of a periodic timer.
+ * \brief Sets the interval of a timer, which makes it periodic.
  * \param timer Timer to change.
  * \param interval Nanoseconds between the deadlines after the next one, 0 for a one-shot timer, the default.
  */
@@ -104,7 +104,7 @@ VMNL_NET_API void vmnl_net_timer_set_interval(VmnlNetTimer *timer, uint64_t inte
  * \brief Starts a timer, or restarts it if it is active.
  * \param context Context that calls the timer, see vmnl_net_context_advance().
  * \param timer Timer to start.
- * \param timeout Nanoseconds before the first deadline, 0 for the next advance, the deadline stopping at #VMNL_NET_CLOCK_INF.
+ * \param timeout Nanoseconds before the first deadline, 0 for the next advance, the deadline being capped at #VMNL_NET_CLOCK_INF.
  * \remark A timer active in another context moves to \p context.
  */
 VMNL_NET_API void vmnl_net_timer_start(VmnlNetContext *context, VmnlNetTimer *timer, uint64_t timeout);
@@ -131,6 +131,6 @@ VMNL_NET_API void vmnl_net_timer_destroy(VmnlNetTimer *timer);
 /** @} */
 
 /**
- * \example example_timer_start.c
- * Starts a periodic timer and advances its context frame by frame.
+ * \example example_context_advance.c
+ * Fires a periodic timer from a loop that sleeps in the wait of a socket.
  */

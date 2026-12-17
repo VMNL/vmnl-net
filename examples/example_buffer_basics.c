@@ -1,4 +1,5 @@
 #include <vmnl/net/buffer.h>
+#include <vmnl/net/error.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -9,7 +10,7 @@ int main(void)
     VmnlNetError error;
 
     // We already know the size of the payload, so VMNL_NET_BUFFER_FLAT is the best choice here.
-    VmnlNetBuffer *buffer = vmnl_net_buffer_create(VMNL_NET_BUFFER_FLAT, 42, &error);
+    VmnlNetBuffer *buffer = vmnl_net_buffer_create(VMNL_NET_BUFFER_FLAT, 14, &error);
 
     if (buffer == NULL) {
         fprintf(stderr, "%s\n", vmnl_net_error_as_string(error));
@@ -32,7 +33,7 @@ int main(void)
         return 1;
     }
 
-    // Writing to the buffer through the view. recv(socket, view.data, view.size, 0) also works!
+    // Writing to the buffer through the view, like a socket receive does with vmnl_net_socket_stream_receive_views().
     memcpy(view.data, payload, payload_size);
 
     // Committing the written bytes, making them readable.
@@ -53,7 +54,7 @@ int main(void)
     // Handles the bytes, like a packet sent to a peer.
     fwrite(view.data, 1, view.size, stdout);
 
-    // We "consumed" our bytes so we drop them.
+    // The bytes are handled, so we drop them.
     if (vmnl_net_buffer_consume(buffer, view.size, &error) == false) {
         fprintf(stderr, "%s\n", vmnl_net_error_as_string(error));
         vmnl_net_buffer_destroy(buffer);

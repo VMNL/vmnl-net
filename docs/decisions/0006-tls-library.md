@@ -1,11 +1,11 @@
 # 0006 TLS library
 
 - Date: November 22, 2026
-- Status: proposed, to decide for 0.8.0
+- Status: proposed, to be decided for 0.8.0
 
 **Context and problem**
 
-Decision [0002](0002-cryptography.md) wraps a vetted library behind two decorators, TLS over a Stream for the 0.8.0 HTTPS client and DTLS over a Datagram for the 0.10.0 encrypted traffic, but leaves the library to choose.
+Decision [0002](0002-cryptography.md) wraps a vetted library behind two decorators, TLS over a Stream for the 0.8.0 HTTPS client and DTLS over a Datagram for the 0.10.0 encrypted traffic, but leaves the choice of the library open.
 The choice rests on TLS 1.3, maintenance, license, allocations and build.
 The handshake has to progress inside the application's poll, since the library runs no thread of its own.
 
@@ -16,7 +16,7 @@ The handshake has to progress inside the application's poll, since the library r
 
 **Option chosen**
 
-None yet, to choose before the 0.8.0 HTTPS client.
+None yet, to be chosen before the 0.8.0 HTTPS client.
 Neither library's DTLS support is checked yet, and no other library is compared yet.
 
 The sources are in the [research log](../watch.md).

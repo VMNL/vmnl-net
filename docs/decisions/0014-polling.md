@@ -1,14 +1,18 @@
 # 0014 Polling
 
 - Date: November 25, 2026
-- Status: proposed, to decide for 0.6.0
+- Status: proposed, to be decided for 0.6.0
 
 **Context and problem**
 
 From 0.6.0, an application waits for many sockets in one call, through epoll on Linux, kqueue on macOS and WSAPoll on Windows.
-A wait on one socket at a time cannot do it. It blocks on one socket while others have data, or costs a system call per socket and per frame.
-The library has no thread of its own, as [decision 0007](0007-no-background-thread.md) explains, so the wait runs inside an application call. The context already gives its timeout through `vmnl_net_context_remaining()`.
-Every family can be polled. A listener is ready when a connection waits, a stream when data arrives or the peer closes, and a datagram socket when a datagram arrives. A non-blocking connect ends when its stream becomes writable.
+A wait on one socket at a time cannot do it.
+It blocks on one socket while others have data, or costs a system call per socket and per frame.
+The library has no thread of its own, as [decision 0007](0007-no-background-thread.md) explains, so the wait runs inside an application call.
+The context already gives its timeout through `vmnl_net_context_remaining()`.
+Every family can be polled.
+A listener is ready when a connection waits, a stream when data arrives or the peer closes, and a datagram socket when a datagram arrives.
+A non-blocking connect ends when its stream becomes writable.
 The Handle base of [decision 0001](0001-socket-model.md) exists for this wait, its only caller that handles objects of every family without knowing them.
 
 **Options considered**
@@ -26,7 +30,8 @@ The Handle base of [decision 0001](0001-socket-model.md) exists for this wait, i
 
 **Option chosen**
 
-None yet, to choose for 0.6.0. Option 2 is the one explored so far, and these questions stay open.
+None yet, to be chosen for 0.6.0.
+Option 2 is the one explored so far, and these questions stay open.
 
 - Whether the wait is edge-triggered or level-triggered.
 - Whether `vmnl_net_context_advance()` dispatches the events instead of a new function, as it already calls the timers' callbacks.
@@ -34,5 +39,6 @@ None yet, to choose for 0.6.0. Option 2 is the one explored so far, and these qu
 - How a notifier wakes the wait from another thread.
 
 Whatever the option, the Handle base comes with the wait, so its operations follow the option chosen.
+The wait also marks a connecting stream socket connected once it reports it writable, so the application no longer waits for `VMNL_NET_SOCKET_STREAM_CONNECTED` itself, as [decision 0029](0029-connection-of-stream-sockets.md) expects.
 
 The sources are in the [research log](../watch.md).

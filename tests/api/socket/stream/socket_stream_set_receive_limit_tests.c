@@ -16,6 +16,13 @@ UTEST_I(vmnl_net_socket_stream_set_receive_limit, sets_receive_limit, NTYPES)
     vmnl_net_buffer_destroy(buffer);
 }
 
+UTEST_I(vmnl_net_socket_stream_set_receive_limit, keeps_receive_into_views_unlimited, NTYPES)
+{
+    ASSERT_TRUE(vmnl_net_socket_stream_set_receive_limit(utest_fixture->server, 3, NULL));
+    ASSERT_TRUE(send_text(utest_fixture->client, "hello"));
+    EXPECT_TRUE(receive_equals(utest_fixture->server, "hello"));
+}
+
 UTEST_I(vmnl_net_socket_stream_set_receive_limit, rejects_zero_size, NTYPES)
 {
     VmnlNetError error = UINT32_MAX;

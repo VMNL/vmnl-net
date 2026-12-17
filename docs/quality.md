@@ -1,10 +1,9 @@
 # Quality
 
 Every pull request is built and tested on Windows, macOS and Linux, each on x86-64 and arm64.
-It must also pass the formatting, the static analysis, the sanitizers, a coverage of 100 %, the mutation testing and a documentation without warnings, and its commit messages must follow the conventions. A failure blocks the merge.
+It must also pass the formatting, the static analysis, the sanitizers, a coverage of 100%, the mutation testing, a run of each benchmark and a documentation without warnings, and its commit messages must follow the conventions.
+The ruleset of `main` requires each of these jobs, so a failure blocks the merge.
 A tag that matches the version of the project builds the release for the same six platforms and publishes it.
-
-The sections below detail the tools, the workflows that run them, the changes they stopped, the clang-tidy rules, the coverage exclusions and the technical debt.
 
 ## Tools
 
@@ -12,14 +11,15 @@ The sections below detail the tools, the workflows that run them, the changes th
 - clang-tidy checks the library with the `tidy` preset, on Linux for its `posix` code and on Windows for its `win32` code. The code that only macOS builds, like `posix/socket_system_non_blocking.c`, stays out of the CI, so a local run of the preset on macOS checks it.
 - The compilers treat warnings as errors in the CI, through `VMNL_NET_WARNINGS_AS_ERRORS`.
 - AddressSanitizer, UndefinedBehaviorSanitizer and MemorySanitizer run the tests.
-- gcovr fails below 100 % of the lines and branches covered by the tests. A system failure that no real run gives, like setsockopt() on a socket just opened, comes from a test that makes the call fail, as [Coverage exclusions](#coverage-exclusions) explains.
-- Mull fails while a mutant survives on both Linux and macOS, a mutant on a line that no test runs aside, as [decision 0013](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0013-mutation-testing.md) explains.
+- gcovr fails below 100% of the lines and branches covered by the tests. A system failure that no real run gives, like setsockopt() on a socket just opened, comes from a test that makes the call fail, as [Coverage exclusions](#coverage-exclusions) explains.
+- Mull fails while a mutant survives on both Linux and macOS, except on a line that no test runs, as [decision 0013](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0013-mutation-testing.md) explains.
 - Doxygen fails on any documentation warning, like an undocumented function.
 - The benchmarks build and run once.
 
 ## Workflows
 
-The workflows live in `.github/workflows` and pin the versions of their tools at the top. Each job runs a preset of [build.md](build.md), so a failure can be reproduced locally.
+The workflows live in `.github/workflows` and pin the versions of their tools at the top.
+Each job runs a preset of [build.md](build.md), so a failure can be reproduced locally.
 
 | Workflow | Trigger | Role |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ A tag like `v0.3.0` starts the release.
 
 ### Conventions
 
-The job fetches `tools/commit_message.py` from vmnl-graphics, then checks the title of the pull request and each of its commits, merges aside.
+The job fetches `tools/commit_message.py` from vmnl-graphics, then checks the title of the pull request and each of its commits, except the merge commits.
 It skips the pull requests of Dependabot.
 
 ### Dependabot
@@ -78,20 +78,24 @@ It groups the updates in one pull request, with the `cicd` prefix and the `area:
 
 > November 20, 2026
 
-[#79](https://github.com/VMNL/vmnl-net/pull/79) turned the warnings into errors in the CI. It built and passed the tests on macOS with AppleClang, but the other compilers found three warnings.
+[#79](https://github.com/VMNL/vmnl-net/pull/79) turned the warnings into errors in the CI.
+It built and passed the tests on macOS with AppleClang, but the other compilers found three warnings.
 
-- GCC reported `resizable_types` as unused, a static table of `tests/buffer/buffer_tests.h` that `buffer_create_tests.c` does not use. [d3afd77](https://github.com/VMNL/vmnl-net/commit/d3afd77) made the type tables `const`.
+- GCC reported `resizable_types` as unused, a static table of `tests/buffer/buffer_tests.h` (now in `tests/api/buffer/`) that `buffer_create_tests.c` does not use. [d3afd77](https://github.com/VMNL/vmnl-net/commit/d3afd77) made the type tables `const`.
 - MSVC reported C4232 on the addresses of `malloc()`, `realloc()` and `free()`, imported from the DLL of the C runtime, in the default allocator of `src/allocator/allocator_set.c`. [f723f19](https://github.com/VMNL/vmnl-net/commit/f723f19) points it to static wrappers.
-- MSVC reported C4013 on `Sleep()`, called without a declaration in `tests/clock/clock_now_tests.c`. [7e46881](https://github.com/VMNL/vmnl-net/commit/7e46881) includes `windows.h`, or `unistd.h` elsewhere, before `utest.h`.
+- MSVC reported C4013 on `Sleep()`, called without a declaration in `tests/clock/clock_now_tests.c`, now in `tests/api/clock/`. [7e46881](https://github.com/VMNL/vmnl-net/commit/7e46881) includes `windows.h`, or `unistd.h` elsewhere, before `utest.h`.
 
-On 6767596, 9 jobs of the run [44770063780](https://github.com/VMNL/vmnl-net/actions/runs/44770063780) failed. On f723f19, the 4 Windows test jobs of [44772292657](https://github.com/VMNL/vmnl-net/actions/runs/44772292657) still failed. On 7e46881, [44777241805](https://github.com/VMNL/vmnl-net/actions/runs/44777241805) passed.
-The ruleset of `main` requires every test job and the coverage job, so the pull request stayed blocked until the last run passed.
+On 6767596, 9 jobs of the run [44770063780](https://github.com/VMNL/vmnl-net/actions/runs/44770063780) failed.
+On f723f19, the 4 Windows test jobs of [44772292657](https://github.com/VMNL/vmnl-net/actions/runs/44772292657) still failed.
+On 7e46881, [44777241805](https://github.com/VMNL/vmnl-net/actions/runs/44777241805) passed.
+The ruleset of `main` then required every test job and the coverage job, so the pull request stayed blocked until the last run passed.
 
 ### Views split on Windows
 
 > November 26, 2026
 
-[#109](https://github.com/VMNL/vmnl-net/pull/109) gave the buffer views the layout of the system buffers, so a span larger than a view takes several views on Windows. The CI stopped it on three points.
+[#109](https://github.com/VMNL/vmnl-net/pull/109) gave the buffer views the layout of the system buffers, so a span larger than a view takes several views on Windows.
+The CI stopped it on three points.
 
 - The Windows tests saw `vmnl_net_buffer_prepare()` fail with `VMNL_NET_EINVAL` instead of `VMNL_NET_ENOMEM` for `SIZE_MAX` bytes. The dynamic buffer counted the views before checking the overflow, and `SIZE_MAX` bytes take more views than the caller gave on Windows. [aca5b18](https://github.com/VMNL/vmnl-net/commit/aca5b18) checks the overflow first, like the ring and chunked buffers.
 - clang-tidy reported two adjacent `size_t` parameters easily swapped in the ring buffer, the glibc headers of `iovec` and `ssize_t` that no source included, and the cast of a `SOCKET` to a `HANDLE`. [802988a](https://github.com/VMNL/vmnl-net/commit/802988a) computes the ring buffer's two spans in one helper, [beb4b46](https://github.com/VMNL/vmnl-net/commit/beb4b46) makes `misc-include-cleaner` report only unused includes, and [b1a970d](https://github.com/VMNL/vmnl-net/commit/b1a970d) covers the cast that `SetHandleInformation()` requires with a `NOLINT`.
@@ -115,7 +119,7 @@ Since then the count stays at 0, as the CI runs clang-tidy with `--warnings-as-e
 
 > May 2027
 
-The same command, run at the end of the year.
+The same command runs at the end of the year, and its result comes here.
 
 ## Rules
 
@@ -134,7 +138,9 @@ Three checks are off.
 - `readability-implicit-bool-conversion` flags every comparison the conventions ask for. In C, `true` and `false` are integers, so `vmnl_net_buffer_is_empty(buffer) == false` converts the bool to an integer, and the check has no option to ignore it. `conversion-to-bool` keeps its useful part, the real conversions like `bool set = pointer;`.
 - `readability-trivial-switch` asks to write a `switch` with few cases as an `if`/`else`. The library keeps a `switch` when it reads better, like the one on the result of `inet_pton()` in `vmnl_net_address_make()`.
 
-`misc-include-cleaner` only reports the includes that a source does not use. A missing include breaks the build on the system that lacks it, and the CI builds on Linux, macOS and Windows. It ignores the headers of the Windows SDK, which a source reaches through `windows.h` or `winsock2.h`, as Microsoft documents.
+`misc-include-cleaner` only reports the includes that a source does not use.
+A missing include breaks the build on the system that lacks it, and the CI builds on Linux, macOS and Windows.
+It ignores the headers of the Windows SDK, which a source reaches through `windows.h` or `winsock2.h`, as Microsoft documents.
 
 `readability-magic-numbers` ignores the powers of 2, like the 16 bytes of an IPv6 address in `VmnlNetAddress`, which a named constant would only repeat.
 
@@ -146,8 +152,10 @@ The utest.h macros inflate the cognitive complexity and the magic numbers of the
 
 A line stays out of the coverage only when no test can reach it, and its exclusion then gives its reason in a comment of the code, like `/* GCOVR_EXCL_BR_LINE: ... */`.
 The coverage runs on Linux, where the tests make the system calls fail that no real run fails, like setsockopt() on a socket just opened or poll().
-The linker sends the calls of setsockopt(), getsockopt(), getsockname(), getpeername(), listen(), poll(), shutdown() and sendmsg() to the wrappers of `tests/faults/socket_system_faults.c`, through its `--wrap` option. Each wrapper counts its calls, fails once when a test arms it, and calls the system otherwise.
-Only the static library takes them, as a shared library calls the system itself. A wrapper reaches the system through the usual symbol, so the sanitizers still intercept the call, and MemorySanitizer passes with them.
+The linker sends the calls of setsockopt(), getsockopt(), getsockname(), getpeername(), listen(), poll(), shutdown() and sendmsg() to the wrappers of `tests/faults/socket_system_faults.c`, through its `--wrap` option.
+Each wrapper counts its calls, fails once when a test arms it, and calls the system otherwise.
+Only the static library takes them, as a shared library calls the system itself.
+A wrapper reaches the system through the usual symbol, so the sanitizers still intercept the call, and MemorySanitizer passes with them.
 
 ## Technical debt
 
@@ -156,8 +164,8 @@ Only the static library takes them, as a shared library calls the system itself.
 > Since October 12, 2026
 
 - Why it stays: the naive list came first, as [decision 0011](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0011-sorted-list-of-timers.md) explains, and [#100](https://github.com/VMNL/vmnl-net/issues/100) compares a wheel and a heap in 0.5.0 for [decision 0012](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0012-timer-structure.md)
-- What it costs: a start walks the list with deadlines out of order, which takes 19 to 21 µs with 32,000 active timers in a new process, up to 26 µs after repeated runs in the same process
-- What fixing it would cost: to estimate
+- What it costs: a start walks the list with deadlines out of order, which [decision 0011](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0011-sorted-list-of-timers.md) measures with 32,000 active timers
+- What fixing it would cost: to be estimated
 
 ### One allocation per object
 
@@ -165,4 +173,4 @@ Only the static library takes them, as a shared library calls the system itself.
 
 - Why it stays: [decision 0008](https://github.com/VMNL/vmnl-net/blob/main/docs/decisions/0008-opaque-handles.md) keeps opaque handles, and pools owned by the context only come once the benchmarks show the need
 - What it costs: each buffer and timer is a call to the allocator, which the `buffer_create` and `timer_create` benchmarks measure
-- What fixing it would cost: to estimate
+- What fixing it would cost: to be estimated

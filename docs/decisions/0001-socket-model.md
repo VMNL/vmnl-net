@@ -7,7 +7,8 @@
 
 The library needs public TCP and UDP sockets over Winsock2 and BSD sockets in 0.3.0, then RUDP, local sockets, and decorators like TLS or a simulated network.
 A first draft exposed one generic socket, which let invalid combinations compile, like `listen()` on UDP or a broadcast on TCP.
-A second draft gave each kind of socket its own type. It repeated the same functions for each kind and could not grow to new families.
+A second draft gave each kind of socket its own type.
+It repeated the same functions for each kind and could not grow to new families.
 
 **Options considered**
 
@@ -19,10 +20,14 @@ The comparison and its sources are in the [research log](../watch.md).
 
 **Option chosen**
 
-Option 3. A Handle base covers destruction, polling and the native handle, under the families Stream, Listener, Message, Datagram and Notifier.
+The sections Completed on November 23 and 25, 2026 below change some of these points.
+
+Option 3.
+A Handle base covers destruction, polling and the native handle, under the families Stream, Listener, Message, Datagram and Notifier.
 Each kind of socket implements its family's operations through a table, like the buffers, and takes its options through setters.
 
-The diagram shows the families and their planned kinds. A solid line goes from a family to its kinds, and a dotted one from a kind to what it runs over or wraps.
+The diagram shows the families and their planned kinds.
+A solid line goes from a family to its kinds, and a dotted one from a kind to what it runs over or wraps.
 
 ```mermaid
 %%{init: {"theme": "neutral"}}%%

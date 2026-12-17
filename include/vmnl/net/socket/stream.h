@@ -8,12 +8,19 @@
  * A stream socket is created with a type, like #VMNL_NET_SOCKET_STREAM_TCP, and every function then works the same whatever the type.
  * A stream socket connects to one peer, or comes from vmnl_net_socket_listener_accept().
  * A stream socket never blocks, so a call that would wait fails with #VMNL_NET_EAGAIN.
- * A connection completes after vmnl_net_socket_stream_connect() returns, and vmnl_net_socket_stream_wait_for() with #VMNL_NET_SOCKET_STREAM_CONNECTED waits for it and gives its result, or #VMNL_NET_EAGAIN while it is in progress.
- * Until then, a send or a receive fails with #VMNL_NET_EAGAIN.
- * #VMNL_NET_SOCKET_WRITABLE does not tell that the connection completed, and vmnl_net_socket_stream_shutdown() fails with #VMNL_NET_ENOTCONN until vmnl_net_socket_stream_wait_for() gave #VMNL_NET_SOCKET_STREAM_CONNECTED.
+ * A connection can complete after vmnl_net_socket_stream_connect() returns, and vmnl_net_socket_stream_wait_for() with #VMNL_NET_SOCKET_STREAM_CONNECTED waits for it and gives its result, or #VMNL_NET_EAGAIN while it is in progress.
+ * #VMNL_NET_SOCKET_WRITABLE does not tell that the connection completed.
  * After a failed connection, the calls give the answer of the system, which differs from one system to another, so the socket is destroyed and a new one connects.
  * The bytes arrive in order, once each, but a send may take only part of them, and a receive may get the bytes of several sends, or part of one.
  * An IPv6 socket also reaches IPv4 peers, through their address mapped as ::ffff:a.b.c.d.
+ *
+ * \attention A context **MUST** exist while a stream socket is open, as a context starts Winsock, the sockets of Windows.
+ *
+ * \par Choosing a send and a receive
+ * - The buffer functions send the stored bytes of a buffer and drop the ones sent, so the rest waits for the next send, and receive after the stored bytes, which suits most programs.
+ * - The views functions send and receive through views of any memory, like an array of the application.
+ *   The application then moves its views past the bytes sent or received.
+ * .
  *
  * \par Types
  * The type is picked at creation, and an option that a type lacks fails with #VMNL_NET_ENOTSUP.
@@ -29,10 +36,6 @@
  * | System buffers      | Yes          |
  * \endif
  *
- * \par Creating a context
- * \attention A context **MUST** exist while a stream socket is open, as the contexts start the sockets of Windows.
- * \snippet{trimleft} example_socket_stream_basics.c create_context
- *
  * \par Connecting a TCP socket
  * The IP version of the socket comes from the remote address, with vmnl_net_address_version(), here the address of a listener.
  * \snippet{trimleft} example_socket_stream_basics.c connect
@@ -47,10 +50,27 @@
  * The receive and the send take the buffer itself, and the bytes need no intermediate copy, see \ref Buffer.
  * \snippet{trimleft} example_socket_stream_echo.c echo_bytes
  *
- * \par Destroying a socket
- * \snippet{trimleft} example_socket_stream_basics.c destroy_socket
+ * \par Closing a connection
+ * vmnl_net_socket_stream_shutdown() ends the sending side, so the peer receives the bytes sent, then the end of the stream, while the socket still receives.
+ * vmnl_net_socket_stream_destroy() lets the system send the unsent bytes, then ends the stream, and vmnl_net_socket_stream_abort() drops them and resets the connection.
  *
- * \see \ref example_socket_stream_basics.c, \ref example_socket_stream_echo.c
+ * \see \ref example_socket_stream_basics.c, \ref example_socket_stream_echo.c, \ref example_socket_stream_client.c
+ *
+ * \par Differences between systems
+ * The \ref Socket page lists the differences that the families share.
+ * \if MAN
+ * The HTML documentation lists them in a table.
+ * \else
+ * | Case | Linux | macOS | Windows |
+ * |------|-------|-------|---------|
+ * | The peer's address while the connection is in progress | Fails with #VMNL_NET_ENOTCONN | Fails with #VMNL_NET_ENOTCONN | Given |
+ * | A connection to a closed port of the host itself | Refused at once, or connected to itself when the system picks this port for the socket | Refused at once | Refused after about 2 seconds, as Windows sends the request again, or connected to itself when the system picks this port for the socket |
+ * | A connection to a wildcard address | Reaches the host itself | Reaches the host itself | Fails with #VMNL_NET_EADDRNOTAVAIL, or at times #VMNL_NET_ENOTCONN |
+ * | A connect after a failed connection | Gives the failed connection's error while no call gave it yet, fails once more, then starts a new connection | Fails, with an error that changes with the version | Starts a new connection |
+ * | A wait for #VMNL_NET_SOCKET_STREAM_CONNECTED after the peer reset the completed connection | Fails with #VMNL_NET_ECONNRESET | Fails with #VMNL_NET_ECONNRESET | Gives #VMNL_NET_SOCKET_STREAM_CONNECTED, then the reset at the next call |
+ * | A wait for #VMNL_NET_SOCKET_READABLE or #VMNL_NET_SOCKET_WRITABLE on a socket never connected | Ready at once | Waits the whole timeout | Waits the whole timeout |
+ * | A receive after a failed connection or a reset, once its error was given | 0 bytes with #VMNL_NET_SUCCESS, like an end of stream | 0 bytes with #VMNL_NET_SUCCESS, like an end of stream | The error, at each call |
+ * \endif
  * @{
  */
 
@@ -96,8 +116,6 @@ typedef uint32_t VmnlNetSocketStreamType;
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return Created socket on success, NULL otherwise.
- * \remark The socket must be destroyed with vmnl_net_socket_stream_destroy().
- * \remark A program that the process starts does not inherit the socket, except one that another thread starts during the creation, on macOS.
  */
 VMNL_NET_API VMNL_NET_NODISCARD VmnlNetSocketStream *vmnl_net_socket_stream_create(VmnlNetSocketStreamType type, VmnlNetAddressVersion version, VmnlNetError *error);
 
@@ -118,12 +136,12 @@ VMNL_NET_API VmnlNetHandle vmnl_net_socket_stream_handle(const VmnlNetSocketStre
  * \param netsock Socket to read.
  * \param address Local address, unchanged on failure.
  * \param error Error code of the call, nullable:
- * - #VMNL_NET_EINVAL: \p netsock is not connected yet, on Windows.
+ * - #VMNL_NET_EINVAL: \p netsock has no port yet, before vmnl_net_socket_stream_connect(), on Windows.
  * - #VMNL_NET_ENOBUFS: the system lacks resources, on POSIX.
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.
- * \remark Gives the port the system chose at the connection. Before it, Linux and macOS give the wildcard address of the socket's version with port 0, while Windows refuses the call.
+ * \remark Gives the port the system chose at the connection.
  */
 VMNL_NET_API bool vmnl_net_socket_stream_local_address(const VmnlNetSocketStream *netsock, VmnlNetAddress *address, VmnlNetError *error);
 
@@ -138,14 +156,13 @@ VMNL_NET_API bool vmnl_net_socket_stream_local_address(const VmnlNetSocketStream
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.
- * \remark Windows gives the address of the peer while the connection is in progress, so only vmnl_net_socket_stream_wait_for() with #VMNL_NET_SOCKET_STREAM_CONNECTED tells that the connection completed.
  */
 VMNL_NET_API bool vmnl_net_socket_stream_peer_address(const VmnlNetSocketStream *netsock, VmnlNetAddress *address, VmnlNetError *error);
 
 /**
  * \brief Sends the small writes of a stream socket at once, instead of grouping them.
  *
- * A TCP socket sends its writes at once from its creation or its accept, so false brings Nagle's algorithm back.
+ * A TCP socket sends its writes at once from its creation or its accept, unless the system refuses the option, so false brings Nagle's algorithm back.
  * \param netsock Socket to set.
  * \param enabled true to send at once, false to let the system group the writes with Nagle's algorithm.
  * \param error Error code of the call, nullable:
@@ -175,7 +192,7 @@ VMNL_NET_API bool vmnl_net_socket_stream_set_no_delay(VmnlNetSocketStream *netso
 VMNL_NET_API bool vmnl_net_socket_stream_set_keep_alive(VmnlNetSocketStream *netsock, bool enabled, VmnlNetError *error);
 
 /**
- * \brief Sets the size of the system's receive buffer of a stream socket.
+ * \brief Sets the size of the receive buffer that the system keeps for a stream socket.
  * \param netsock Socket to set.
  * \param size Size of the buffer, in bytes.
  * \param error Error code of the call, nullable:
@@ -187,12 +204,11 @@ VMNL_NET_API bool vmnl_net_socket_stream_set_keep_alive(VmnlNetSocketStream *net
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.
- * \remark Linux doubles the size, for its own bookkeeping.
  */
 VMNL_NET_API bool vmnl_net_socket_stream_set_receive_buffer_size(VmnlNetSocketStream *netsock, size_t size, VmnlNetError *error);
 
 /**
- * \brief Sets the size of the system's send buffer of a stream socket.
+ * \brief Sets the size of the send buffer that the system keeps for a stream socket.
  * \param netsock Socket to set.
  * \param size Size of the buffer, in bytes.
  * \param error Error code of the call, nullable:
@@ -204,14 +220,14 @@ VMNL_NET_API bool vmnl_net_socket_stream_set_receive_buffer_size(VmnlNetSocketSt
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.
- * \remark Linux doubles the size, for its own bookkeeping.
  */
 VMNL_NET_API bool vmnl_net_socket_stream_set_send_buffer_size(VmnlNetSocketStream *netsock, size_t size, VmnlNetError *error);
 
 /**
  * \brief Sets the receive limit of a stream socket, the most bytes that vmnl_net_socket_stream_receive() lets a buffer store.
  *
- * The limit keeps a peer from taking the memory of the host through a dynamic or chunked buffer. It is #VMNL_NET_SOCKET_RECEIVE_LIMIT on a created or accepted socket.
+ * The limit keeps a peer from taking the memory of the host through a dynamic or chunked buffer.
+ * It is #VMNL_NET_SOCKET_RECEIVE_LIMIT on a created or accepted socket.
  * A socket at its limit stays readable, and each receive gives #VMNL_NET_ENOBUFS until the application consumes bytes of the buffer.
  * vmnl_net_socket_stream_receive_views() ignores the limit.
  * \param netsock Socket to set.
@@ -231,7 +247,7 @@ VMNL_NET_API bool vmnl_net_socket_stream_set_receive_limit(VmnlNetSocketStream *
  * \param address Remote address.
  * \param error Error code of the call, nullable:
  * - #VMNL_NET_EAFNOSUPPORT: \p address is an IPv6 address and \p netsock an IPv4 socket.
- * - #VMNL_NET_EADDRNOTAVAIL: no ephemeral port is left, on Linux.
+ * - #VMNL_NET_EADDRNOTAVAIL: no ephemeral port is left on Linux, or the port of \p address is 0 on macOS and Windows.
  * - #VMNL_NET_EALREADY: a previous connection has not completed yet.
  * - #VMNL_NET_EISCONN: \p netsock is already connected.
  * - #VMNL_NET_ECONNABORTED: a previous connection of \p netsock failed and a call gave its error, once on Linux.
@@ -243,11 +259,10 @@ VMNL_NET_API bool vmnl_net_socket_stream_set_receive_limit(VmnlNetSocketStream *
  * - #VMNL_NET_ENETDOWN: the local interface is down on macOS, or the network subsystem failed on Windows.
  * - Any other translated system error.
  * \return true if the connection started, false otherwise.
- * \remark The system decides when a connection times out, after about 127 seconds on Linux and 75 on macOS, so a client bounds its wait with vmnl_net_socket_stream_wait_for().
- * \remark Windows refuses a connection to a closed port of the host itself after about 2 seconds, as it sends the request again, where Linux and macOS refuse it at once.
- * \remark A connection to a closed port of the host itself can connect the socket to itself on Linux and Windows, when the system picks this port for the socket, as TCP lets two sockets open a connection to each other. A listening port outside the range of ports that the system picks avoids it.
- * \remark A wildcard address reaches the host itself on Linux and macOS, while the connection fails on Windows with #VMNL_NET_EADDRNOTAVAIL, or at times #VMNL_NET_ENOTCONN.
- * \remark A new connection on a connected socket fails with #VMNL_NET_EISCONN on every system, even once the peer reset the connection. After a failed connection, Windows starts a new one, while Linux and macOS refuse it. Linux gives the error of the failed connection while no call gave it yet, refuses once more, then starts a new one at the next call. The error of macOS changes with its version.
+ * \remark The system decides when a connection times out, after about 127 seconds on Linux, 75 on macOS and 21 on Windows, so a client that needs a shorter limit bounds its wait with vmnl_net_socket_stream_wait_for().
+ * \remark A connection to a closed port of the host itself can connect the socket to itself, when the system picks this same port for the socket, as TCP lets two sockets open a connection to each other. A listening port outside the range of ports that the system picks avoids it.
+ * \remark A new connection on a socket accepted, or seen connected by vmnl_net_socket_stream_connect() or vmnl_net_socket_stream_wait_for(), fails with #VMNL_NET_EISCONN on every system, even once the peer reset the connection.
+ * \attention A started connection **MUST** go through vmnl_net_socket_stream_wait_for() with #VMNL_NET_SOCKET_STREAM_CONNECTED until it succeeds, even once the handle of the socket is writable, as the library only marks the socket connected there, and vmnl_net_socket_stream_shutdown() fails with #VMNL_NET_ENOTCONN until then.
  */
 VMNL_NET_API bool vmnl_net_socket_stream_connect(VmnlNetSocketStream *netsock, const VmnlNetAddress *address, VmnlNetError *error);
 
@@ -256,8 +271,8 @@ VMNL_NET_API bool vmnl_net_socket_stream_connect(VmnlNetSocketStream *netsock, c
  *
  * Bytes waiting or the end of the stream make the socket readable, and room in the system's send buffer makes it writable.
  * An error waiting for the next call makes the socket ready for every event asked.
- * #VMNL_NET_SOCKET_STREAM_CONNECTED waits until the connection completes, and gives its result. It succeeds at once on a socket already seen connected, like an accepted one, and fails at once on a socket never connected.
- * A signal handled by the application does not end the wait, which goes on for the time left.
+ * #VMNL_NET_SOCKET_STREAM_CONNECTED waits until the connection completes, and gives its result.
+ * It succeeds at once on a socket already seen connected, like an accepted one, and fails at once on a socket never connected.
  * \param netsock Socket to wait for.
  * \param events Events to wait for, #VMNL_NET_SOCKET_READABLE, #VMNL_NET_SOCKET_WRITABLE or both, or #VMNL_NET_SOCKET_STREAM_CONNECTED alone.
  * \param timeout Nanoseconds to wait, 0 to check without waiting, #VMNL_NET_CLOCK_INF to wait without limit.
@@ -272,9 +287,7 @@ VMNL_NET_API bool vmnl_net_socket_stream_connect(VmnlNetSocketStream *netsock, c
  * - Any other translated system error.
  * \return Events of \p events that came, 0 on failure.
  * \remark #VMNL_NET_SOCKET_STREAM_CONNECTED waits for room in the send buffer on a connected socket that filled it before any wait for the connection, and gives #VMNL_NET_EAGAIN until then.
- * \remark #VMNL_NET_SOCKET_STREAM_CONNECTED gives #VMNL_NET_ECONNRESET on POSIX when the peer reset the connection after it completed and before the wait, while Windows gives #VMNL_NET_SOCKET_STREAM_CONNECTED and the reset at the next call.
- * \remark #VMNL_NET_SOCKET_STREAM_CONNECTED needs Windows 10 version 2004 or later, as WSAPoll() reports a failed connection only since this version.
- * \remark A socket never connected is ready at once for #VMNL_NET_SOCKET_READABLE and #VMNL_NET_SOCKET_WRITABLE on Linux, while macOS and Windows wait the whole \p timeout.
+ * \remark The library needs Windows 10 version 2004 or later, as #VMNL_NET_SOCKET_STREAM_CONNECTED relies on WSAPoll(), which reports a failed connection only since this version.
  */
 VMNL_NET_API VmnlNetSocketEvents vmnl_net_socket_stream_wait_for(VmnlNetSocketStream *netsock, VmnlNetSocketEvents events, uint64_t timeout, VmnlNetError *error);
 
@@ -330,7 +343,7 @@ VMNL_NET_API size_t vmnl_net_socket_stream_send_views(VmnlNetSocketStream *netso
  * - #VMNL_NET_ENOBUFS: \p buffer stores as many bytes as the receive limit of \p netsock or more, or is a full flat or ring buffer.
  * - #VMNL_NET_ENOMEM: \p buffer could not grow.
  * - Any error of vmnl_net_socket_stream_receive_views().
- * \return Number of bytes received and stored in \p buffer, 0 with #VMNL_NET_SUCCESS when the peer ended the stream, 0 on failure.
+ * \return Number of bytes received and stored in \p buffer, 0 with #VMNL_NET_SUCCESS when the peer ended the stream, or on POSIX after a failed connection or a reset once its error was given, 0 on failure.
  * \remark The system also gives #VMNL_NET_ENOBUFS when it lacks memory on POSIX, so a full buffer is told apart with vmnl_net_buffer_size(), vmnl_net_buffer_capacity() and the receive limit.
  */
 VMNL_NET_API size_t vmnl_net_socket_stream_receive(VmnlNetSocketStream *netsock, VmnlNetBuffer *buffer, VmnlNetError *error);
@@ -352,9 +365,8 @@ VMNL_NET_API size_t vmnl_net_socket_stream_receive(VmnlNetSocketStream *netsock,
  * - #VMNL_NET_ENOBUFS or #VMNL_NET_ENOMEM: the system lacks memory, on POSIX.
  * - #VMNL_NET_EINVAL: \p nviews is 0 or more than #VMNL_NET_SOCKET_MAX_VIEWS, or \p netsock was never connected on Windows.
  * - Any other translated system error.
- * \return Number of bytes received, 0 with #VMNL_NET_SUCCESS when the peer ended the stream, 0 on failure.
- * \remark A failed connection or a reset of the peer gives 0 bytes with #VMNL_NET_SUCCESS on POSIX once its error was given, like an end of stream, and its error at each call on Windows.
- * \attention \p views **MUST** hold at least one byte, as views of 0 bytes give 0 bytes with #VMNL_NET_SUCCESS, like an end of stream, while Linux and Windows fail with #VMNL_NET_EAGAIN when no byte waits.
+ * \return Number of bytes received, 0 with #VMNL_NET_SUCCESS when the peer ended the stream, or on POSIX after a failed connection or a reset once its error was given, 0 on failure.
+ * \attention \p views **MUST** hold at least one byte. Views of 0 bytes give 0 bytes with #VMNL_NET_SUCCESS, like an end of stream, except when no byte waits on Linux and Windows, which then fail with #VMNL_NET_EAGAIN.
  */
 VMNL_NET_API size_t vmnl_net_socket_stream_receive_views(VmnlNetSocketStream *netsock, const VmnlNetBufferView *views, size_t nviews, VmnlNetError *error);
 
@@ -362,12 +374,12 @@ VMNL_NET_API size_t vmnl_net_socket_stream_receive_views(VmnlNetSocketStream *ne
  * \brief Stops sending on a stream socket, so the peer receives the end of the stream after the bytes already sent.
  *
  * The socket still receives, and a send fails with #VMNL_NET_EPIPE.
- * The socket must be an accepted one, or one that vmnl_net_socket_stream_wait_for() saw connected, as Linux abandons a connection in progress at a shutdown.
+ * A shutdown needs a socket accepted, or seen connected by vmnl_net_socket_stream_connect() or vmnl_net_socket_stream_wait_for(), as Linux abandons a connection in progress at a shutdown.
  * A socket already shut down, or whose connection was reset or aborted, succeeds again.
  * No function stops the receiving, as Windows resets a connection shut down for receiving when bytes arrive.
  * \param netsock Socket to shut down.
  * \param error Error code of the call, nullable:
- * - #VMNL_NET_ENOTCONN: \p netsock is not an accepted socket and vmnl_net_socket_stream_wait_for() never saw it connected, like while its connection is in progress.
+ * - #VMNL_NET_ENOTCONN: \p netsock is not an accepted socket, and neither vmnl_net_socket_stream_connect() nor vmnl_net_socket_stream_wait_for() saw it connected, like while its connection is in progress.
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.
@@ -377,7 +389,8 @@ VMNL_NET_API bool vmnl_net_socket_stream_shutdown(VmnlNetSocketStream *netsock, 
 /**
  * \brief Aborts the connection of a stream socket, then destroys the socket and closes its system socket.
  *
- * A destruction lets the system send the unsent bytes, then ends the stream, as vmnl_net_socket_stream_destroy() describes. An abort drops them and resets the connection, so a receive of the peer then fails with #VMNL_NET_ECONNRESET.
+ * A destruction lets the system send the unsent bytes, then ends the stream, as vmnl_net_socket_stream_destroy() describes.
+ * An abort drops them and resets the connection, so a receive of the peer then fails with #VMNL_NET_ECONNRESET.
  * On macOS, when the send buffer of the socket was full, the peer may only see the reset at a receive after its next send.
  * After vmnl_net_socket_stream_shutdown(), a peer that received the end of the stream keeps receiving it on Linux and Windows, while macOS gives #VMNL_NET_ECONNRESET.
  * \param netsock Socket to abort, nullable.
@@ -409,4 +422,9 @@ VMNL_NET_API void vmnl_net_socket_stream_destroy(VmnlNetSocketStream *netsock);
 /**
  * \example example_socket_stream_echo.c
  * Echoes bytes through a dynamic buffer, which a receive fills and a send empties in place.
+ */
+
+/**
+ * \example example_socket_stream_client.c
+ * Sends each line typed to an echo server, given by its IP address, and prints the bytes it sends back.
  */

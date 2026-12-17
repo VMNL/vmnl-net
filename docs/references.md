@@ -1,6 +1,6 @@
 # References
 
-The papers and articles the library is built on.
+The papers, articles, RFCs and docs of systems and libraries that the library is built on, grouped by milestone.
 
 ## Dynamic buffers of Boost.Asio
 
@@ -8,7 +8,8 @@ The papers and articles the library is built on.
 
 - Source: [Dynamic buffer requirements](https://www.boost.org/doc/libs/latest/doc/html/boost_asio/reference/DynamicBuffer_v2.html) of Boost.Asio and [Networking TS changes to enable better DynamicBuffer composition](https://open-std.org/jtc1/sc22/WG21/docs/papers/2020/p1790r1.html) by Christopher Kohlhoff (WG21, 2020)
 
-The prepare, commit, data and consume model, and the offset reads of its version 2. The paper explains the copy problem behind version 2, which a C handle does not have.
+The prepare, commit, data and consume model, and the offset reads of its version 2.
+The paper explains the copy problem behind version 2, which a C handle does not have.
 
 ## ByteBuf of Netty
 
@@ -40,7 +41,7 @@ Why the dynamic buffer grows by 1.5 rather than 2.
 
 - Source: [Hashed and Hierarchical Timing Wheels](http://www.cs.columbia.edu/~nahum/w6998/papers/sosp87-timing-wheels.pdf) by George Varghese and Tony Lauck (SOSP, 1987)
 
-Timer wheels start and stop a timer in constant time. I compare them with the sorted list and the heap.
+The timer wheel, which I compare with the sorted list and the heap.
 
 ## Reinventing the timer wheel
 
@@ -48,7 +49,7 @@ Timer wheels start and stop a timer in constant time. I compare them with the so
 
 - Source: [Reinventing the timer wheel](https://lwn.net/Articles/646950/) by Jonathan Corbet (LWN, 2015)
 
-How Linux dropped the cascading of its timer wheel and gave up accuracy, since timeouts are almost always canceled before they expire.
+The changes to the timer wheel of Linux, a model for timeouts that are mostly canceled.
 
 ## The high-resolution timer API
 
@@ -56,7 +57,7 @@ How Linux dropped the cascading of its timer wheel and gave up accuracy, since t
 
 - Source: [The high-resolution timer API](https://lwn.net/Articles/167897/) by Jonathan Corbet (LWN, 2006)
 
-The Linux timers that must not run late. They sit in a red-black tree, their periodic ones count the periods they missed, and a cancel cannot stop one while its callback runs.
+The Linux timers that must not run late, kept in a red-black tree.
 
 ## Beej's Guide to Network Programming
 

@@ -1,12 +1,12 @@
 # 0021 Listener sockets
 
 - Date: December 2, 2026
-- Status: accepted
+- Status: accepted, revised on December 12, 2026
 
 **Context and problem**
 
 A TCP server binds a socket, listens, then accepts each connection as a new socket.
-The systems differ on two points. Restarting a server on a port whose connections wait in TIME_WAIT, and listening on a socket that was never bound.
+The systems differ when a server restarts on a port whose connections wait in TIME_WAIT, and when a socket that was never bound listens.
 
 **Options considered**
 
@@ -14,6 +14,8 @@ The systems differ on two points. Restarting a server on a port whose connection
 2. A listener family apart from the streams, whose accept returns a stream socket, with one behavior on every system.
 
 **Option chosen**
+
+The section Revised on December 12, 2026 below changes some of these points.
 
 Option 2.
 
@@ -23,9 +25,11 @@ Option 2.
 
 **Reason**
 
-Linux binds a port in TIME_WAIT again only when the old and the new socket both have `SO_REUSEADDR`, macOS when the new one has it, and Windows always. A setter could not make "disabled" refuse the bind on Windows, so the option is always on.
+Linux binds a port in TIME_WAIT again only when the old and the new socket both have `SO_REUSEADDR`, macOS when the new one has it, and Windows always.
+A setter could not make "disabled" refuse the bind on Windows, so the option is always on.
 Windows also lets two sockets with `SO_REUSEADDR` share a listening port, which `SO_EXCLUSIVEADDRUSE` forbids while still binding a port in TIME_WAIT again.
-POSIX binds a socket that listens without a bind to a port of its choice, while Windows refuses it. A flag in the system socket was rejected in favor of a listen that takes the address.
+POSIX binds a socket that listens without a bind to a port of its choice, while Windows refuses it.
+A flag in the system socket was rejected in favor of a listen that takes the address.
 Option 1 would give a stream socket functions that only a server calls, like `listen()` and `accept()`.
 
 **Consequences accepted**

@@ -16,11 +16,12 @@ The structure decides the cost of starting, stopping and firing a timer.
 
 **Option chosen**
 
-Option 1. A new timer is inserted from the back of the list, and the expired ones are taken from its front.
+Option 1.
+A new timer is inserted from the back of the list, and the expired ones are taken from its front.
 
 **Reason**
 
-It is the simplest structure, and it was kept until benchmarks show the need for another one.
+It is the simplest structure, and it stays until benchmarks show the need for another one.
 Stopping a timer unlinks it at once, and equal timeouts insert at once from the back.
 
 **Consequences accepted**

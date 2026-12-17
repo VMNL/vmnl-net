@@ -7,11 +7,6 @@
  *
  * vmnl_net_version() packs the version in one integer, (MAJOR << 16) | (MINOR << 8) | PATCH, so two versions compare as integers.
  * Before 1.0.0, a new minor version may break the API.
- *
- * \par Example
- * \snippet{trimleft} example_version_string.c version
- *
- * \see \ref example_version_string.c
  * @{
  */
 
@@ -67,8 +62,3 @@ VMNL_NET_API const char *vmnl_net_version_string(void);
 #endif /* !VMNL_NET_VERSION_H */
 
 /** @} */
-
-/**
- * \example example_version_string.c
- * Prints the version of the library and compares it.
- */

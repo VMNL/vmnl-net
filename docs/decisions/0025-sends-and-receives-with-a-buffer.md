@@ -5,10 +5,10 @@
 
 **Context and problem**
 
-The sockets send and receive views, as [decision 0018](0018-sends-and-receives.md) explains.
+The sockets send and receive views, as [decision 0032](0032-sends-and-receives.md) explains.
 To receive into a buffer, the application prepares views, receives into them, then commits the bytes received.
 To send from a buffer, it reads the views of the stored bytes, sends them, then consumes the bytes sent.
-Each step has a count to get right, and a send of a stream may take only part of the bytes.
+Each step has a count to get right, and a stream send may take only part of the bytes.
 
 **Options considered**
 
@@ -26,7 +26,7 @@ Option 3, on the stream and datagram sockets, for version 0.3.
 - A datagram receive asks for `VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE` free bytes, so that any datagram fits. A flat or ring buffer that lacks them fails with `VMNL_NET_ENOBUFS` before the receive, and the datagram stays waiting. The views functions receive into less space.
 - Each socket has a receive limit, the most bytes that a receive lets a buffer store, set with `vmnl_net_socket_stream_set_receive_limit()` or `vmnl_net_socket_datagram_set_receive_limit()`. It is `VMNL_NET_SOCKET_RECEIVE_LIMIT`, 1 MiB, on a new socket. A receive stops at the limit, and fails with `VMNL_NET_ENOBUFS` once the buffer stores it. A datagram socket raises a smaller limit to `VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE`, so that an empty buffer always holds a datagram.
 - A send takes no byte count either. It sends the stored bytes from the first one, then consumes the bytes sent.
-- Both return the number of bytes, and give the errors of the views functions. A receive of a stream also gives 0 bytes with `VMNL_NET_SUCCESS` at the end of the stream.
+- Both return the number of bytes, and give the errors of the views functions. A stream receive also gives 0 bytes with `VMNL_NET_SUCCESS` at the end of the stream.
 - The system also gives `VMNL_NET_ENOBUFS` when it lacks memory on POSIX, so the documentation tells a full buffer apart with `vmnl_net_buffer_size()`, `vmnl_net_buffer_capacity()` and the receive limit.
 - A stream send takes a fixed number of views from a chunked buffer, one per chunk, and sends the rest at the next call, like any partial send.
 - A datagram send sends all the stored bytes as one datagram. A datagram spans at most 5 chunks of 16384 bytes, so a fixed number of views holds any datagram.
@@ -37,7 +37,8 @@ Option 3, on the stream and datagram sockets, for version 0.3.
 The application writes one call where it wrote three, and keeps no count.
 The buffer is the usual way to send and receive, so it gets the plain names.
 The views stay for bytes outside a buffer, like a literal, or a header and a payload from two buffers in one send.
-Boost.Asio offers both too. Its [DynamicBuffer](https://www.boost.org/doc/libs/release/doc/html/boost_asio/reference/DynamicBuffer_v1.html) has the same prepare, commit, data and consume operations, and [`read()`](https://www.boost.org/doc/libs/release/doc/html/boost_asio/reference/read.html) takes either a sequence of buffers or a dynamic buffer.
+Boost.Asio offers both too.
+Its [DynamicBuffer](https://www.boost.org/doc/libs/release/doc/html/boost_asio/reference/DynamicBuffer_v1.html) has the same prepare, commit, data and consume operations, and [`read()`](https://www.boost.org/doc/libs/release/doc/html/boost_asio/reference/read.html) takes either a sequence of buffers or a dynamic buffer.
 Its `read()` into a dynamic buffer takes no byte count either, and sizes each read from the free space, with at least 512 bytes.
 The growth of 65536 bytes is the size that libuv suggests to its [allocation callback](https://docs.libuv.org/en/v1.x/handle.html#c.uv_alloc_cb), and the largest read of the [adaptive allocator](https://netty.io/4.1/api/io/netty/channel/AdaptiveRecvByteBufAllocator.html) of Netty.
 The receive limit answers [issue #40](https://github.com/VMNL/vmnl-net/issues/40): without it, a peer that sends without end makes a dynamic or chunked buffer grow until the host runs out of memory.

@@ -48,6 +48,23 @@ UTEST_I(vmnl_net_socket_datagram_wait_for, returns_readable_when_error_waits, NT
     EXPECT_EQ(error, VMNL_NET_ECONNREFUSED);
 }
 
+UTEST_I(vmnl_net_socket_datagram_wait_for, returns_every_event_asked_when_error_waits, NTYPES)
+{
+    VmnlNetError error = UINT32_MAX;
+    VmnlNetSocketDatagram *closed = create(utest_fixture->type);
+    VmnlNetAddress address;
+    uint8_t byte = 0;
+
+    ASSERT_NE(closed, NULL);
+    ASSERT_TRUE(bind_loopback(closed, utest_fixture->type, &address));
+    vmnl_net_socket_datagram_destroy(closed);
+    ASSERT_TRUE(vmnl_net_socket_datagram_connect(utest_fixture->sender, &address, NULL));
+    ASSERT_EQ(vmnl_net_socket_datagram_send_views(utest_fixture->sender, &(VmnlNetBufferView) {.data = &byte, .size = 1}, 1, NULL), (size_t) 1);
+    ASSERT_EQ(vmnl_net_socket_datagram_wait_for(utest_fixture->sender, VMNL_NET_SOCKET_READABLE, RECEIVE_TIMEOUT, NULL), VMNL_NET_SOCKET_READABLE);
+    EXPECT_EQ(vmnl_net_socket_datagram_wait_for(utest_fixture->sender, VMNL_NET_SOCKET_READABLE | VMNL_NET_SOCKET_WRITABLE, 0, &error), VMNL_NET_SOCKET_READABLE | VMNL_NET_SOCKET_WRITABLE);
+    EXPECT_EQ(error, VMNL_NET_SUCCESS);
+}
+
 UTEST_I(vmnl_net_socket_datagram_wait_for, returns_readable_with_unlimited_timeout, NTYPES)
 {
     ASSERT_TRUE(send_to(utest_fixture->sender, &utest_fixture->receiver_address, "hi"));

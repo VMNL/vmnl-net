@@ -4,7 +4,7 @@
 
 **Networking library in C**
 
-TCP, UDP, reliable UDP (RUDP) and socket polling for games and real-time applications.
+TCP and UDP today, then serialization, reliable UDP (RUDP) and socket polling, for games and real-time applications.
 
 <br>
 
@@ -26,7 +26,7 @@ TCP, UDP, reliable UDP (RUDP) and socket polling for games and real-time applica
 ---
 
 > [!WARNING]
-> **Work in progress.** Anything can change without notice until `1.0.0`, use it at your own risk.
+> **Work in progress.** Anything can change without notice until `1.0.0`, so use it at your own risk.
 
 ## Table of Contents
 
@@ -40,39 +40,39 @@ TCP, UDP, reliable UDP (RUDP) and socket polling for games and real-time applica
 ## Overview
 
 `vmnl_net` is a cross-platform networking library written in C11.
-It exposes a single non-blocking API over the native socket interfaces of Windows, macOS and Linux, and builds higher-level protocols and services on top of it.
+It exposes the same non-blocking API on Windows, macOS and Linux, over the native sockets of each system, and builds higher-level protocols and services on top of it.
 It is developed as the networking module of the [VMNL](https://github.com/VMNL) project and can be used on its own from any C or C++ application.
 
 ### Is it for you?
 
-A multiplayer game needs several network layers, with UDP for the gameplay, reliable UDP for the events that must arrive, TCP and HTTP for the services around it, and chat and voice between the players.
+A multiplayer game needs several network layers, with UDP for the gameplay, reliable UDP for the events that must arrive, TCP and HTTP for the services around it, and chat/voice between the players.
 Most libraries cover one of them, so a game combines several, each with its own threads, allocator and error codes.
-`vmnl_net` aims to cover them all in one C library.
+`vmnl_net` aims to cover them all in one C library, and a real-time application that needs only some of them takes just those.
 
 Made for:
 
-- One library for TCP, UDP, reliable UDP, HTTP and voice, with one allocator and one way to report errors
-- No background threads: the library only runs inside the calls of the application, so it takes no lock, has no data race, and a bug reproduces under a debugger
-- No buffer lent to a pending operation: each call returns at once and the library owns its buffers, so none can outlive the request that uses it, unlike completion-based APIs
-- IPv4 and IPv6, and native polling with epoll, kqueue or WSAPoll from 0.6
-- A C ABI with opaque handles, easy to bind from Rust, C# or Python
+- Applications that want a library easy to bind from Rust, C# or Python, through opaque handles and objects
+- Applications that need several network features, like TCP, UDP, reliable UDP, HTTP and voice
+- Developers who do not want to manage threads and synchronization primitives for their network stack
+- Developers who want to avoid the invalid memory states that completion-based APIs often cause
 
 Not made for:
 
-- One set of connections on several cores: a context belongs to one thread
-- Thousands of sockets on Windows: WSAPoll scans them all at each call
-- Games hosted by a player at home: hole punching is not in the roadmap, so the host must open a port on their router
-- The browser, mobile or consoles: Windows, macOS and Linux only
-- Windows before Windows 10 version 2004: its WSAPoll does not report a failed connection
+- One set of connections on several cores
+- Thousands of sockets on Windows
+- Games hosted by a player at home, as hole punching is not planned
+- Windows before Windows 10 version 2004
 
-> [!NOTE]
-> The network only progresses inside the calls of the application.
-> If your game loop blocks or computes for long, run the network in a thread of its own.
+> [!TIP]
+> New to network programming? Start with the [getting started guide](https://vmnl.github.io/vmnl-net/getting_started.html), which follows the life of a socket through the examples, block by block.
 
 ## Technical Documentation
 
 The CI generates the API reference with Doxygen from the public headers and publishes it on [GitHub Pages](https://vmnl.github.io/vmnl-net/).
-The papers and articles the library is built on are listed in [docs/references.md](docs/references.md).
+The API reference and the [getting started guide](https://vmnl.github.io/vmnl-net/getting_started.html) show how to use the library.
+The files below explain its design to contributors.
+
+The papers, articles, RFCs and docs the library is built on are listed in [docs/references.md](docs/references.md).
 The technical watch behind its design choices is logged, with dates, in [docs/watch.md](docs/watch.md).
 The architecture of the library is described in [docs/architecture.md](docs/architecture.md).
 Its structuring decisions are recorded in [docs/decisions](https://github.com/VMNL/vmnl-net/tree/main/docs/decisions).
@@ -81,32 +81,22 @@ Its structuring decisions are recorded in [docs/decisions](https://github.com/VM
 
 ### From GitHub releases
 
-Each release ships with two prebuilt archives, static and shared libraries, for Windows, macOS and Linux, on x86_64 and arm64.
-Both contain the headers, the CMake package and the pkg-config file, plus the man pages on macOS and Linux, and can be downloaded from the [releases page](https://github.com/VMNL/vmnl-net/releases).
+Each release ships a static and a shared prebuilt archive for Windows, macOS and Linux, on x86_64 and arm64.
+Both contain the headers, the CMake package and the pkg-config file, plus the man pages on macOS and Linux.
+Download them from the [releases page](https://github.com/VMNL/vmnl-net/releases).
 
 Extract the archive with `tar`, which ships with Windows, macOS and Linux:
 
 ```sh
-tar -xzf vmnl_net-v0.2.0-linux-x86_64-static.tar.gz
+tar -xzf vmnl_net-v0.3.0-linux-x86_64-static.tar.gz
 ```
 
-It creates a folder named after the archive, with `include/` and `lib/`, plus `bin/` for the Windows DLL and `share/man/` for the man pages on macOS and Linux, read with `man -M /absolute/path/to/<folder>/share/man vmnl_net_buffer_create` for example.
-Move it wherever you keep your dependencies, for example a `third_party` folder in your project.
-It is the prefix used in [Using the library](#using-the-library).
+It creates a folder named after the archive, with `include/` and `lib/`, plus `bin/` for the Windows DLL and `share/man/` for the man pages on macOS and Linux.
+The extracted folder is a prefix, like the folder that `cmake --install` fills.
 
 ### From sources
 
-You need CMake 3.28 or later (`cmake --version`) and one of these compilers:
-
-- GCC 4.9 or later
-- Clang 3.3 or later
-- Apple Clang from Xcode 5.0 or later
-- MSVC from Visual Studio 2022 version 17.9 or later, with the Windows SDK 10.0.22621.0 or later
-
-> [!NOTE]
-> Their support is theoretical, as the CI only builds and tests with the compilers of the latest GitHub runners.
-
-Then clone and build the static library:
+With the [requirements](docs/build.md#requirements) of the build guide, clone and build the static library:
 
 ```sh
 git clone https://github.com/VMNL/vmnl-net.git
@@ -117,24 +107,29 @@ cmake --workflow --preset release
 Or the shared library:
 
 ```sh
+git clone https://github.com/VMNL/vmnl-net.git
+cd vmnl-net
 cmake --preset release -DBUILD_SHARED_LIBS=ON
 cmake --build --preset release
 ```
 
 `cmake --install build/release --config Release` installs it, with administrator rights, into `/usr/local` on macOS and Linux and `C:/Program Files/vmnl_net` on Windows.
+Add `--prefix <folder>` to install it into a folder of your own instead.
+It installs no man pages, which come with the archives only.
+[docs/build.md](docs/build.md) explains how to generate them from the sources.
 
 The other presets, for the tests, the sanitizers, the coverage, the mutation testing, the benchmarks and the documentation, are listed in [docs/build.md](docs/build.md).
 
 ### Using the library
 
-With `FetchContent`, CMake downloads and builds the library with your project, with nothing to install:
+With `FetchContent`, CMake downloads and builds the library along with your project, so there is nothing to install:
 
 ```cmake
 include(FetchContent)
 
 FetchContent_Declare(vmnl_net
   GIT_REPOSITORY https://github.com/VMNL/vmnl-net.git
-  GIT_TAG v0.2.0
+  GIT_TAG v0.3.0
 )
 FetchContent_MakeAvailable(vmnl_net)
 
@@ -143,20 +138,15 @@ target_link_libraries(my_app PRIVATE vmnl::net)
 
 Built this way, or with `add_subdirectory`, the library leaves out its tests and examples, and generates no install rules unless `VMNL_NET_INSTALL` is `ON`.
 
-Installed, the library is found from its prefix, which is the extracted archive folder or the folder `cmake --install` copied it to.
-
-With CMake, pass the prefix to `CMAKE_PREFIX_PATH` when configuring your project:
-
-```sh
-cmake -B build -DCMAKE_PREFIX_PATH=<prefix>
-```
-
-Then link the library in your `CMakeLists.txt`:
+Installed, the library is found with `find_package` in your `CMakeLists.txt`:
 
 ```cmake
-find_package(vmnl_net 0.2 REQUIRED)
+find_package(vmnl_net 0.3 REQUIRED)
 target_link_libraries(my_app PRIVATE vmnl::net)
 ```
+
+`find_package` searches the default folders of `cmake --install`.
+A prefix of your own, like an extracted archive or a `--prefix` folder, goes into `CMAKE_PREFIX_PATH` when you configure your project, like `cmake -B build -DCMAKE_PREFIX_PATH=<prefix>`.
 
 Without CMake, pkg-config finds it as `vmnl-net`:
 
@@ -170,12 +160,8 @@ With the static library, use `pkg-config --static --libs`, which adds the system
 With the shared library, the program must find it at run time.
 Copy `bin/vmnl_net.dll` next to the executable on Windows, or add `-Wl,-rpath,<prefix>/lib` on macOS and Linux.
 
-Include the header of each module you use, such as `<vmnl/net/buffer.h>`, all described in the [API reference](https://vmnl.github.io/vmnl-net/topics.html).
-
-[examples/example_socket_stream_basics.c](examples/example_socket_stream_basics.c) runs a server and a client on the host itself.
-It creates a context, listens, connects, accepts, sends `hello`, shuts down the client, receives `hello` until the end of the stream, then destroys the sockets.
-[examples/example_socket_stream_echo.c](examples/example_socket_stream_echo.c) is a server on port 4242 that sends the bytes of each client back through a buffer.
-[examples/example_socket_datagram_basics.c](examples/example_socket_datagram_basics.c) sends a datagram over UDP, and the other examples show one module each.
+Include the header of each module you use, such as `<vmnl/net/buffer.h>`.
+The [API reference](https://vmnl.github.io/vmnl-net/topics.html) describes every module, and the [getting started guide](https://vmnl.github.io/vmnl-net/getting_started.html) builds a first program step by step.
 
 ## Roadmap
 
@@ -185,7 +171,7 @@ Each version keeps its target month, and gets its release date once it is implem
 | --- | --- | --- | --- |
 | `0.1.0` | Build system, CI and packaging; core: library context, error codes and custom allocator | October 2026 | October 4, 2026 |
 | `0.2.0` | Dynamic and ring byte buffers; monotonic clock and application-driven timers | November 2026 | October 11, 2026 |
-| `0.3.0` | Flat and chunked buffers, reworked buffer API and timers; non-blocking socket wrapper over Winsock2 and BSD sockets, TCP and UDP sockets | December 2026 |  |
+| `0.3.0` | Flat and chunked buffers, reworked buffer API and timers; non-blocking socket wrapper over Winsock2 and BSD sockets, TCP and UDP sockets | December 2026 | December 18, 2026 |
 | `0.4.0` | Serialization: bit packing, fixed-size and variable-length integers, with bounds checking | January 2027 |  |
 | `0.5.0` | Reliable UDP: connections, sequenced unreliable channels, ordered reliable channels with acknowledgments and retransmission, round-trip time and packet loss statistics | March 2027 |  |
 | `0.6.0` | Polling for many sockets with WSAPoll, kqueue or epoll and DNS resolution to IPv4 and IPv6; the last `0.6.x` is the beta | April 2027 |  |

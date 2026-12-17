@@ -18,7 +18,8 @@ Every function that allocated then needed a context, the buffers included, so th
 
 **Option chosen**
 
-Option 4. `vmnl_net_allocator_set()` replaces it for the whole library.
+Option 4.
+`vmnl_net_allocator_set()` replaces it for the whole library.
 
 **Reason**
 

@@ -58,6 +58,21 @@ UTEST(vmnl_net_socket_stream_connect, fails_with_ipv6_wildcard_on_ipv4_socket)
     vmnl_net_context_destroy(context);
 }
 
+UTEST_I(vmnl_net_socket_stream_connect, fails_with_port_zero_except_on_linux, NTYPES)
+{
+    VmnlNetError error = UINT32_MAX;
+    VmnlNetSocketStream *client = create_stream(utest_fixture->type);
+    VmnlNetAddress address;
+    bool started;
+
+    ASSERT_NE(client, NULL);
+    ASSERT_TRUE(vmnl_net_address_make(utest_fixture->type->loopback, VMNL_NET_ADDRESS_ANY_PORT, &address, NULL));
+    started = vmnl_net_socket_stream_connect(client, &address, &error);
+    EXPECT_EQ(started, CURRENT_SYSTEM == SYSTEM_LINUX);
+    EXPECT_EQ(error, (CURRENT_SYSTEM == SYSTEM_LINUX) ? VMNL_NET_SUCCESS : VMNL_NET_EADDRNOTAVAIL);
+    vmnl_net_socket_stream_destroy(client);
+}
+
 UTEST(vmnl_net_socket_stream_connect, fails_while_connecting)
 {
     VmnlNetError error = UINT32_MAX;

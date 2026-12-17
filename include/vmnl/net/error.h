@@ -14,7 +14,7 @@
  * \par Codes
  * - The code is written on every call, #VMNL_NET_SUCCESS included, so it only describes the last call that received it.
  * - E codes are named after errno, F codes are specific to the library.
- * - A code keeps its value on every platform and in every version, and the value of a removed code is never reused.
+ * - A code keeps its value on every platform. From 1.0.0, it also keeps it in every version, and the value of a removed code is never reused.
  *
  * \par Handling an error
  * The code tells what to do next, and the table groups the codes by their next step.
@@ -23,24 +23,25 @@
  * \if MAN
  * The HTML documentation groups the codes in a table.
  * \else
- * | Codes                                                                                                                                       | Cause                                                                 | Next step                                                         |
- * |---------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------|-------------------------------------------------------------------|
- * | #VMNL_NET_EAGAIN                                                                                                                            | The call would wait, like a receive with no byte waiting              | Wait for the socket, then call again                              |
- * | #VMNL_NET_ETIMEDOUT of a wait for readable or writable                                                                                      | None of the events came within the timeout                            | Wait again, or give up                                            |
- * | #VMNL_NET_EINVAL, #VMNL_NET_ENOTSUP, #VMNL_NET_EAFNOSUPPORT, #VMNL_NET_EISCONN, #VMNL_NET_ENOTCONN, #VMNL_NET_EALREADY                      | The arguments, or the state of the socket, do not fit the call        | Fix the call                                                      |
- * | #VMNL_NET_ENOMEM, #VMNL_NET_ENOBUFS, #VMNL_NET_EMFILE, #VMNL_NET_ENFILE                                                                     | The process or the system lacks memory, descriptors or ports          | Free some, then call again                                        |
- * | #VMNL_NET_EACCES, #VMNL_NET_EPERM, #VMNL_NET_EADDRINUSE, #VMNL_NET_EADDRNOTAVAIL                                                            | The system refuses the address, its port, or the call                 | Use another address or port, or get the permission the call needs |
- * | #VMNL_NET_ENETDOWN, #VMNL_NET_ENETUNREACH, #VMNL_NET_EHOSTUNREACH                                                                           | The network is down, or no route reaches the peer                     | Call again later, or reach another peer                           |
- * | #VMNL_NET_ECONNREFUSED, #VMNL_NET_ECONNRESET, #VMNL_NET_ECONNABORTED, #VMNL_NET_ENETRESET, #VMNL_NET_ETIMEDOUT, #VMNL_NET_EPIPE of a stream | The connection failed, or ended                                       | Destroy the socket, and connect a new one                         |
- * | #VMNL_NET_ECONNREFUSED of a datagram socket                                                                                                 | An earlier datagram found no receiver                                 | Keep the socket, which still works                                |
- * | #VMNL_NET_EMSGSIZE                                                                                                                          | The datagram is larger than the limit, or than the views of a receive | Send a smaller datagram, or receive into larger views             |
- * | #VMNL_NET_FSYSTEM                                                                                                                           | The system gave an error that has no code of its own                  | Read the error list of the function, which tells when it happens  |
+ * | Codes                                                                                                                                                                                                                | Cause                                                                                                                         | Next step                                                         |
+ * |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------|
+ * | #VMNL_NET_EAGAIN                                                                                                                                                                                                     | The call would wait, like a receive with no byte waiting, or a stream connection was still in progress at the end of its wait | Wait for the socket, then call again                              |
+ * | #VMNL_NET_ETIMEDOUT of a wait for readable or writable                                                                                                                                                               | None of the events came within the timeout                                                                                    | Wait again, or give up                                            |
+ * | #VMNL_NET_EINVAL, #VMNL_NET_ENOTSUP, #VMNL_NET_EAFNOSUPPORT, #VMNL_NET_EISCONN, #VMNL_NET_ENOTCONN, #VMNL_NET_EALREADY                                                                                               | The arguments, or the state of the socket, do not fit the call                                                                | Fix the call                                                      |
+ * | #VMNL_NET_ENOMEM, #VMNL_NET_ENOBUFS, #VMNL_NET_EMFILE, #VMNL_NET_ENFILE                                                                                                                                              | The process or the system lacks memory, descriptors or ports, or a buffer is full or at the receive limit of its socket       | Free some, or consume the bytes of the buffer, then call again    |
+ * | #VMNL_NET_EACCES, #VMNL_NET_EPERM, #VMNL_NET_EADDRINUSE, #VMNL_NET_EADDRNOTAVAIL                                                                                                                                     | The system refuses the address, its port, or the call                                                                         | Use another address or port, or get the permission the call needs |
+ * | #VMNL_NET_ENETDOWN, #VMNL_NET_ENETUNREACH, #VMNL_NET_EHOSTUNREACH                                                                                                                                                    | The network is down, or no route reaches the peer                                                                             | Call again later, or reach another peer                           |
+ * | #VMNL_NET_ECONNREFUSED, #VMNL_NET_ECONNRESET, #VMNL_NET_ECONNABORTED, #VMNL_NET_ENETRESET, #VMNL_NET_EPIPE of a stream, and #VMNL_NET_ETIMEDOUT of a send, a receive or a wait for #VMNL_NET_SOCKET_STREAM_CONNECTED | The connection failed, or ended                                                                                               | Destroy the socket, and connect a new one                         |
+ * | #VMNL_NET_ECONNREFUSED of a datagram socket                                                                                                                                                                          | An earlier datagram found no receiver                                                                                         | Keep the socket, which still works                                |
+ * | #VMNL_NET_EMSGSIZE                                                                                                                                                                                                   | The datagram is larger than the limit, or than the views of a receive                                                         | Send a smaller datagram, or receive into larger views             |
+ * | #VMNL_NET_FSYSTEM                                                                                                                                                                                                    | The system gave an error that has no code of its own                                                                          | Read the error list of the function, which tells when it happens  |
  * \endif
+ * #VMNL_NET_EINTR and #VMNL_NET_EINPROGRESS never come back from a call, as the library waits again after a signal and a connect succeeds while its connection is in progress.
  *
  * \par Example
- * \snippet example_error_as_string.c as_string
+ * \snippet{trimleft} example_socket_datagram_basics.c receive_datagram
  *
- * \see \ref example_error_as_string.c
+ * \see \ref example_socket_datagram_basics.c
  * @{
  */
 
@@ -88,9 +89,6 @@ typedef uint32_t VmnlNetError;
 #define VMNL_NET_ETIMEDOUT     UINT32_C(25) /*!< Timed out, like a connection or a wait. */
 #define VMNL_NET_EPIPE         UINT32_C(26) /*!< Writing to a closed connection. */
 #define VMNL_NET_EMSGSIZE      UINT32_C(27) /*!< Message too large for the socket, e.g. a datagram. */
-#define VMNL_NET_EAI_NONAME    UINT32_C(28) /*!< Unknown host or service. */
-#define VMNL_NET_EAI_AGAIN     UINT32_C(29) /*!< Temporary failure in name resolution, retry later. */
-#define VMNL_NET_EAI_FAIL      UINT32_C(30) /*!< Permanent failure in name resolution. */
 #define VMNL_NET_FSYSTEM       UINT32_C(42) /*!< An OS call failed with an error that has no dedicated code (errno, GetLastError() or WSAGetLastError()). */
 
 /**
@@ -108,8 +106,3 @@ VMNL_NET_API const char *vmnl_net_error_as_string(VmnlNetError error);
 #endif /* !VMNL_NET_ERROR_H */
 
 /** @} */
-
-/**
- * \example example_error_as_string.c
- * Checks a failed call and prints the message of its error.
- */

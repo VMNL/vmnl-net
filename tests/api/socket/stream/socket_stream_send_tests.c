@@ -59,6 +59,24 @@ UTEST_I(vmnl_net_socket_stream_send, keeps_bytes_not_sent_when_send_buffer_is_fu
     vmnl_net_buffer_destroy(buffer);
 }
 
+UTEST_I(vmnl_net_socket_stream_send, sends_first_chunks_with_more_than_max_views, NTYPES)
+{
+    VmnlNetError error = UINT32_MAX;
+    VmnlNetBuffer *buffer = vmnl_net_buffer_create(VMNL_NET_BUFFER_CHUNKED, 0, NULL);
+    size_t nbytes;
+
+    ASSERT_NE(buffer, NULL);
+    for (int it = 0; it <= VMNL_NET_SOCKET_MAX_VIEWS; it++) {
+        ASSERT_TRUE(store_bytes(buffer, VMNL_NET_BUFFER_CHUNK_SIZE));
+    }
+    nbytes = vmnl_net_socket_stream_send(utest_fixture->client, buffer, &error);
+    EXPECT_EQ(error, VMNL_NET_SUCCESS);
+    EXPECT_GT(nbytes, (size_t) 0);
+    EXPECT_LE(nbytes, VMNL_NET_SOCKET_MAX_VIEWS * VMNL_NET_BUFFER_CHUNK_SIZE);
+    EXPECT_EQ(vmnl_net_buffer_size(buffer), (VMNL_NET_SOCKET_MAX_VIEWS + 1) * VMNL_NET_BUFFER_CHUNK_SIZE - nbytes);
+    vmnl_net_buffer_destroy(buffer);
+}
+
 UTEST_I(vmnl_net_socket_stream_send, rejects_empty_buffer, NTYPES)
 {
     VmnlNetError error = UINT32_MAX;

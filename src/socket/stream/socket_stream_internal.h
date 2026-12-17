@@ -21,7 +21,7 @@ extern "C" {
 
 /**
  * \brief Operations of one type of stream socket.
- * \attention An operation **MUST** be called once its public function checked the arguments, as it does not check them again.
+ * \attention An operation **MUST** only be called after its public function checked the arguments, as it does not check them again.
  */
 struct VmnlNetSocketStreamOps {
     VmnlNetSocketStream *(*create)(const struct VmnlNetSocketStreamOps *ops, VmnlNetAddressVersion version, VmnlNetError *error); /*!< Implements vmnl_net_socket_stream_create(), receiving this table as ops. */

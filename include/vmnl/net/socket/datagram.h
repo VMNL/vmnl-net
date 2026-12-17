@@ -8,8 +8,20 @@
  * A datagram socket is created with a type, like #VMNL_NET_SOCKET_DATAGRAM_UDP, and every function then works the same whatever the type.
  * A datagram is sent whole or not at all, and keeps its boundaries, but it may arrive out of order, twice or never.
  * A datagram socket never blocks, so a call that would wait fails with #VMNL_NET_EAGAIN.
- * A datagram of up to #VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE bytes, the limit of IPv4, passes whatever the version of the peer. IPv6 takes up to 65527 bytes, while macOS accepts a larger send without an error and loses it.
+ * The system takes a datagram of up to #VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE bytes, the limit of IPv4, whatever the version of the peer, but the network may lose a datagram that large, as below.
+ * IPv6 takes up to 65527 bytes, while macOS accepts a larger send without an error and loses it.
+ * A datagram larger than the path MTU, the largest packet that the network between the peers carries, is split into IP fragments.
+ * The loss of one fragment loses the whole datagram, and some NATs and firewalls drop fragments.
+ * Without a measurement of the path, [RFC 8085](https://www.rfc-editor.org/rfc/rfc8085#section-3.2) advises IPv4 packets of at most 576 bytes and IPv6 packets of at most 1280 bytes, so at most 548 bytes of data over IPv4 and 1232 over IPv6, without IP options or IPv6 extension headers.
  * An IPv6 socket also reaches IPv4 peers, through their address mapped as ::ffff:a.b.c.d.
+ *
+ * \attention A context **MUST** exist while a datagram socket is open, as a context starts Winsock, the sockets of Windows.
+ *
+ * \par Choosing a send and a receive
+ * - The views functions send and receive through views of any memory, like an array of the application, which is enough for a datagram, as it goes out and comes in whole.
+ * - The buffer functions send the stored bytes of a buffer, and receive after them, which needs #VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE free bytes, so a flat or ring buffer smaller than that fails with #VMNL_NET_ENOBUFS.
+ * - The functions ending in _to take the address of the peer, which a socket without a peer needs, and the ones ending in _from give the address of the sender.
+ * .
  *
  * \par Types
  * The type is picked at creation, and an option that a type lacks fails with #VMNL_NET_ENOTSUP.
@@ -24,10 +36,6 @@
  * | System buffers | Yes                                             |
  * \endif
  *
- * \par Creating a context
- * \attention A context **MUST** exist while a datagram socket is open, as the contexts start the sockets of Windows.
- * \snippet{trimleft} example_socket_datagram_basics.c create_context
- *
  * \par Creating a UDP socket
  * The IP version of the socket comes from its address, with vmnl_net_address_version().
  * \snippet{trimleft} example_socket_datagram_basics.c create_socket
@@ -38,10 +46,25 @@
  * \par Receiving a datagram
  * \snippet{trimleft} example_socket_datagram_basics.c receive_datagram
  *
- * \par Destroying a socket
- * \snippet{trimleft} example_socket_datagram_basics.c destroy_socket
- *
  * \see \ref example_socket_datagram_basics.c
+ *
+ * \par Differences between systems
+ * The \ref Socket page lists the differences that the families share.
+ * \if MAN
+ * The HTML documentation lists them in a table.
+ * \else
+ * | Case | Linux | macOS | Windows |
+ * |------|-------|-------|---------|
+ * | A connect to 255.255.255.255 without vmnl_net_socket_datagram_set_broadcast() | Fails | Succeeds, then the sends fail | Succeeds, and so do the sends |
+ * | A send to 255.255.255.255 without vmnl_net_socket_datagram_set_broadcast(), through vmnl_net_socket_datagram_send_to() | Fails | Fails | Fails from an IPv4 socket, sent from an IPv6 one to ::ffff:255.255.255.255 |
+ * | A send on a socket connected to 255.255.255.255, once the broadcast is cleared | Goes on from an IPv4 socket, fails from an IPv6 one | Fails | Goes on |
+ * | A bind of an IPv6 socket to the wildcard, on the port of an IPv4 socket on the wildcard | Fails with #VMNL_NET_EADDRINUSE | Succeeds | Fails with #VMNL_NET_EADDRINUSE |
+ * | A bind to 255.255.255.255 | Succeeds | Fails with #VMNL_NET_EADDRNOTAVAIL | Fails with #VMNL_NET_EADDRNOTAVAIL |
+ * | A connect to a wildcard address | Connects to the host itself | Connects to the host itself | Fails with #VMNL_NET_EADDRNOTAVAIL |
+ * | A refusal, at a connect to another peer | Kept and given at a later call | Given by the connect, which connects the socket anyway | Kept and given at a later call |
+ * | A send to a wildcard address | Reaches the host itself | Fails with #VMNL_NET_EHOSTUNREACH | Fails with #VMNL_NET_EADDRNOTAVAIL |
+ * | A send to port 0 | Fails | Fails from an IPv6 socket, sent from an IPv4 one | Sent |
+ * \endif
  * @{
  */
 
@@ -87,7 +110,6 @@ typedef uint32_t VmnlNetSocketDatagramType;
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return Created socket on success, NULL otherwise.
- * \remark A program that the process starts does not inherit the socket, except one that another thread starts during the creation, on macOS.
  */
 VMNL_NET_API VMNL_NET_NODISCARD VmnlNetSocketDatagram *vmnl_net_socket_datagram_create(VmnlNetSocketDatagramType type, VmnlNetAddressVersion version, VmnlNetError *error);
 
@@ -112,7 +134,7 @@ VMNL_NET_API VmnlNetHandle vmnl_net_socket_datagram_handle(const VmnlNetSocketDa
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.
- * \remark Gives the port the system chose after a bind to #VMNL_NET_ADDRESS_ANY_PORT, or after the first send of an unbound socket. Before it, Linux and macOS give the wildcard address of the socket's version with port 0, while Windows refuses the call.
+ * \remark Gives the port the system chose after a bind to #VMNL_NET_ADDRESS_ANY_PORT, or after the first send of an unbound socket.
  */
 VMNL_NET_API bool vmnl_net_socket_datagram_local_address(const VmnlNetSocketDatagram *netsock, VmnlNetAddress *address, VmnlNetError *error);
 
@@ -135,51 +157,48 @@ VMNL_NET_API bool vmnl_net_socket_datagram_peer_address(const VmnlNetSocketDatag
  * \param enabled true to allow the broadcast, false to forbid it.
  * \param error Error code of the call, nullable:
  * - #VMNL_NET_ENOTSUP: the type of \p netsock has no broadcast.
- * - #VMNL_NET_ENOBUFS: the system lacks memory, on macOS.
+ * - #VMNL_NET_ENOBUFS or #VMNL_NET_ENOMEM: the system lacks memory, on macOS.
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.
  * \remark An IPv6 socket broadcasts to IPv4 peers through ::ffff:255.255.255.255, as IPv6 itself has no broadcast.
- * \remark The systems check the option at different times. Without it, Linux refuses the connect to 255.255.255.255, macOS accepts the connect and refuses the sends, and Windows accepts both. An IPv6 socket also sends to ::ffff:255.255.255.255 without it on Windows.
- * \remark A socket connected to 255.255.255.255 keeps sending to it once the option is cleared on Windows and on an IPv4 socket of Linux, while macOS and an IPv6 socket of Linux refuse the sends with #VMNL_NET_EACCES.
  */
 VMNL_NET_API bool vmnl_net_socket_datagram_set_broadcast(VmnlNetSocketDatagram *netsock, bool enabled, VmnlNetError *error);
 
 /**
- * \brief Sets the size of the system's receive buffer of a datagram socket.
+ * \brief Sets the size of the receive buffer that the system keeps for a datagram socket.
  * \param netsock Socket to set.
  * \param size Size of the buffer, in bytes.
  * \param error Error code of the call, nullable:
  * - #VMNL_NET_ENOTSUP: the type of \p netsock has no system buffer.
  * - #VMNL_NET_EINVAL: \p size is 0 or greater than INT_MAX.
- * - #VMNL_NET_ENOBUFS: the system lacks memory, on macOS.
+ * - #VMNL_NET_ENOBUFS or #VMNL_NET_ENOMEM: the system lacks memory, on macOS.
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.
- * \remark Linux doubles the size, for its own bookkeeping.
  */
 VMNL_NET_API bool vmnl_net_socket_datagram_set_receive_buffer_size(VmnlNetSocketDatagram *netsock, size_t size, VmnlNetError *error);
 
 /**
- * \brief Sets the size of the system's send buffer of a datagram socket.
+ * \brief Sets the size of the send buffer that the system keeps for a datagram socket.
  * \param netsock Socket to set.
  * \param size Size of the buffer, in bytes.
  * \param error Error code of the call, nullable:
  * - #VMNL_NET_ENOTSUP: the type of \p netsock has no system buffer.
  * - #VMNL_NET_EINVAL: \p size is 0 or greater than INT_MAX.
- * - #VMNL_NET_ENOBUFS: the system lacks memory, on macOS.
+ * - #VMNL_NET_ENOBUFS or #VMNL_NET_ENOMEM: the system lacks memory, on macOS.
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.
- * \remark Linux doubles the size, for its own bookkeeping.
- * \attention \p size **MUST** stay at least #VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE for the largest datagram to pass on macOS, which refuses a datagram larger than its send buffer.
+ * \attention \p size **MUST** stay at least the size of the largest datagram sent, as macOS refuses a datagram larger than its send buffer.
  */
 VMNL_NET_API bool vmnl_net_socket_datagram_set_send_buffer_size(VmnlNetSocketDatagram *netsock, size_t size, VmnlNetError *error);
 
 /**
  * \brief Sets the receive limit of a datagram socket, the most bytes that a receive into a buffer lets it store.
  *
- * The limit keeps peers from taking the memory of the host through a dynamic or chunked buffer. It is #VMNL_NET_SOCKET_RECEIVE_LIMIT on a created socket, and at least #VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE, so that an empty buffer always holds the largest datagram.
+ * The limit keeps peers from taking the memory of the host through a dynamic or chunked buffer.
+ * It is #VMNL_NET_SOCKET_RECEIVE_LIMIT on a created socket, and at least #VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE, so that an empty buffer always holds the largest datagram.
  * A socket at its limit stays readable, and each receive gives #VMNL_NET_ENOBUFS until the application consumes bytes of the buffer.
  * vmnl_net_socket_datagram_receive_views() and vmnl_net_socket_datagram_receive_from_views() ignore the limit.
  * \param netsock Socket to set.
@@ -196,7 +215,7 @@ VMNL_NET_API bool vmnl_net_socket_datagram_set_receive_limit(VmnlNetSocketDatagr
  * \param address Local address, with #VMNL_NET_ADDRESS_ANY_PORT to let the system choose the port.
  * \param error Error code of the call, nullable:
  * - #VMNL_NET_EAFNOSUPPORT: \p address is IPv6 and \p netsock is IPv4.
- * - #VMNL_NET_EADDRINUSE: another socket holds \p address.
+ * - #VMNL_NET_EADDRINUSE: another socket holds \p address, or no ephemeral port is left for #VMNL_NET_ADDRESS_ANY_PORT on Linux.
  * - #VMNL_NET_EADDRNOTAVAIL: \p address does not belong to the host, or no ephemeral port is left for #VMNL_NET_ADDRESS_ANY_PORT on macOS.
  * - #VMNL_NET_EACCES: the port needs privileges, like a port below 1024 on Linux, or on an address other than the wildcard on macOS, or, on Windows, a socket on the wildcard holds the port and \p address is a specific address of its version, or the IPv4 wildcard while that socket is an IPv6 one.
  * - #VMNL_NET_EINVAL: \p netsock is already bound, or a link-local \p address has scope 0 on Linux or a scope naming no interface on macOS.
@@ -205,14 +224,13 @@ VMNL_NET_API bool vmnl_net_socket_datagram_set_receive_limit(VmnlNetSocketDatagr
  * - #VMNL_NET_ENETDOWN: the network subsystem failed, on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.
- * \remark macOS lets an IPv6 socket bind the wildcard on the port of an IPv4 socket bound to the wildcard.
- * \remark Linux binds 255.255.255.255, while macOS and Windows refuse it with #VMNL_NET_EADDRNOTAVAIL.
  */
 VMNL_NET_API bool vmnl_net_socket_datagram_bind(VmnlNetSocketDatagram *netsock, const VmnlNetAddress *address, VmnlNetError *error);
 
 /**
  * \brief Sets the peer of a datagram socket.
  *
+ * A datagram socket has no connection, so the call sends nothing.
  * vmnl_net_socket_datagram_send() and vmnl_net_socket_datagram_send_views() then send to the peer, and the socket only receives its datagrams.
  * A datagram sent to a closed port makes a later call fail with #VMNL_NET_ECONNREFUSED on a connected socket, which an unconnected socket never reports.
  * \param netsock Socket to connect.
@@ -226,8 +244,6 @@ VMNL_NET_API bool vmnl_net_socket_datagram_bind(VmnlNetSocketDatagram *netsock, 
  * - #VMNL_NET_ENETDOWN: the local interface is down on macOS, or the network subsystem failed on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.
- * \remark A wildcard address connects the socket to the host itself on Linux and macOS.
- * \remark Linux and Windows keep a refusal across a connect to another peer, and report it at a later call.
  */
 VMNL_NET_API bool vmnl_net_socket_datagram_connect(VmnlNetSocketDatagram *netsock, const VmnlNetAddress *address, VmnlNetError *error);
 
@@ -236,7 +252,6 @@ VMNL_NET_API bool vmnl_net_socket_datagram_connect(VmnlNetSocketDatagram *netsoc
  *
  * A datagram waiting makes the socket readable, and room in the system's send buffer makes it writable.
  * An error waiting for the next call makes the socket ready for every event asked, so the next receive reports it, and the next send too on POSIX.
- * A signal handled by the application does not end the wait, which goes on for the time left.
  * \param netsock Socket to wait for.
  * \param events Events to wait for, #VMNL_NET_SOCKET_READABLE, #VMNL_NET_SOCKET_WRITABLE or both.
  * \param timeout Nanoseconds to wait, 0 to check without waiting, #VMNL_NET_CLOCK_INF to wait without limit.
@@ -271,7 +286,7 @@ VMNL_NET_API size_t vmnl_net_socket_datagram_send(VmnlNetSocketDatagram *netsock
  * - #VMNL_NET_EMSGSIZE: the datagram is too large, like more than #VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE bytes over IPv4.
  * - #VMNL_NET_EAGAIN: the system's send buffer is full.
  * - #VMNL_NET_ECONNREFUSED: an earlier datagram found no receiver, on POSIX, as Windows reports it at the receive only.
- * - #VMNL_NET_EACCES: the peer is a broadcast address and the broadcast is off, on macOS and on an IPv6 socket of Linux.
+ * - #VMNL_NET_EACCES: the peer is a broadcast address and the broadcast is off, on an IPv6 socket of Linux.
  * - #VMNL_NET_ENETUNREACH or #VMNL_NET_EHOSTUNREACH: no route reaches the peer.
  * - #VMNL_NET_ENETDOWN: the local interface is down on macOS, or the network subsystem failed on Windows.
  * - #VMNL_NET_EINVAL: \p nviews is 0 or more than #VMNL_NET_SOCKET_MAX_VIEWS.
@@ -303,7 +318,7 @@ VMNL_NET_API size_t vmnl_net_socket_datagram_send_to(VmnlNetSocketDatagram *nets
  * - #VMNL_NET_EAFNOSUPPORT: \p address is IPv6 and \p netsock is IPv4.
  * - #VMNL_NET_EMSGSIZE: the datagram is too large, like more than #VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE bytes over IPv4.
  * - #VMNL_NET_EAGAIN: the system's send buffer is full, or no ephemeral port is left for an unbound socket on Linux.
- * - #VMNL_NET_EACCES: \p address is 255.255.255.255 without vmnl_net_socket_datagram_set_broadcast(), or a directed broadcast address like 192.168.1.255 without it or a prohibit route reaches it on Linux.
+ * - #VMNL_NET_EACCES: \p address is a broadcast address like 255.255.255.255 or 192.168.1.255 without vmnl_net_socket_datagram_set_broadcast(), or a prohibit route reaches it, on Linux.
  * - #VMNL_NET_ENETUNREACH or #VMNL_NET_EHOSTUNREACH: no route reaches \p address.
  * - #VMNL_NET_ENETDOWN: the local interface is down on macOS, or the network subsystem failed on Windows.
  * - #VMNL_NET_EADDRNOTAVAIL: \p address is a wildcard like 0.0.0.0 on Windows, its port is 0 on an IPv6 socket on macOS, or the local address is no longer available on macOS.
@@ -312,14 +327,14 @@ VMNL_NET_API size_t vmnl_net_socket_datagram_send_to(VmnlNetSocketDatagram *nets
  * - #VMNL_NET_ENOBUFS or #VMNL_NET_ENOMEM: the system lacks memory.
  * - Any other translated system error.
  * \return Number of bytes sent, the whole datagram, 0 with #VMNL_NET_SUCCESS for an empty datagram, 0 on failure.
- * \remark A wildcard address reaches the host itself on Linux and fails with #VMNL_NET_EHOSTUNREACH on macOS. Port 0 fails on Linux and on an IPv6 socket on macOS, while Windows and an IPv4 socket on macOS send the datagram.
  */
 VMNL_NET_API size_t vmnl_net_socket_datagram_send_to_views(VmnlNetSocketDatagram *netsock, const VmnlNetAddress *address, const VmnlNetBufferView *views, size_t nviews, VmnlNetError *error);
 
 /**
  * \brief Receives one datagram into a buffer, without the address of its sender.
  *
- * The receive needs #VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE free bytes, so a dynamic or chunked buffer grows when it lacks them. It fills the free space that vmnl_net_buffer_prepare() gives, until \p buffer stores the receive limit of \p netsock, see vmnl_net_socket_datagram_set_receive_limit().
+ * The receive needs #VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE free bytes, so a dynamic or chunked buffer grows when it lacks them.
+ * It fills the free space that vmnl_net_buffer_prepare() gives, until \p buffer stores the receive limit of \p netsock, see vmnl_net_socket_datagram_set_receive_limit().
  * vmnl_net_socket_datagram_receive_views() receives into less space, like a small flat or ring buffer.
  * The return value tells where each datagram ends in \p buffer.
  * \param netsock Socket to receive from.
@@ -355,7 +370,8 @@ VMNL_NET_API size_t vmnl_net_socket_datagram_receive_views(VmnlNetSocketDatagram
 /**
  * \brief Receives one datagram into a buffer, and the address of its sender.
  *
- * The receive needs #VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE free bytes, so a dynamic or chunked buffer grows when it lacks them. It fills the free space that vmnl_net_buffer_prepare() gives, until \p buffer stores the receive limit of \p netsock, see vmnl_net_socket_datagram_set_receive_limit().
+ * The receive needs #VMNL_NET_SOCKET_DATAGRAM_MAX_SIZE free bytes, so a dynamic or chunked buffer grows when it lacks them.
+ * It fills the free space that vmnl_net_buffer_prepare() gives, until \p buffer stores the receive limit of \p netsock, see vmnl_net_socket_datagram_set_receive_limit().
  * vmnl_net_socket_datagram_receive_from_views() receives into less space, like a small flat or ring buffer.
  * The return value tells where each datagram ends in \p buffer.
  * \param netsock Socket to receive from.
