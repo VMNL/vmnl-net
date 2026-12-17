@@ -61,7 +61,8 @@ UTEST_I(vmnl_net_socket_datagram_receive_from_views, fails_when_empty_after_data
     ASSERT_TRUE(bind_loopback(closed, utest_fixture->type, &address));
     vmnl_net_socket_datagram_destroy(closed);
     ASSERT_TRUE(send_to(utest_fixture->sender, &address, "hi"));
-    EXPECT_EQ(receive_from_waiting(utest_fixture->sender, &(VmnlNetBufferView) {.data = received, .size = 8}, 1, &address, &error), (size_t) 0);
+    (void) vmnl_net_socket_datagram_wait_for(utest_fixture->sender, VMNL_NET_SOCKET_READABLE, 100 * MILLISECOND, NULL);
+    EXPECT_EQ(vmnl_net_socket_datagram_receive_from_views(utest_fixture->sender, &(VmnlNetBufferView) {.data = received, .size = 8}, 1, &address, &error), (size_t) 0);
     EXPECT_EQ(error, VMNL_NET_EAGAIN);
 }
 

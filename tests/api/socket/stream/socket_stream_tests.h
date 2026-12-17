@@ -315,6 +315,7 @@ static inline bool shutdown_both(VmnlNetSocketStream *netsock, VmnlNetSocketStre
 
 /**
  * \brief Declares the fixture of a UTEST_I suite: a context, a listener of the type at the index of the test, a client connected to it and the server socket it accepted.
+ * \remark The teardown aborts both sockets, as the system keeps the port of a closed connection busy for a while.
  */
 #define CONNECTION_FIXTURE_I(SUITE, TYPES)                                                                   \
     struct SUITE {                                                                                           \
@@ -346,8 +347,8 @@ static inline bool shutdown_both(VmnlNetSocketStream *netsock, VmnlNetSocketStre
         (void) utest_result;                                                                                 \
         (void) utest_index;                                                                                  \
         vmnl_net_allocator_set(malloc, realloc, free);                                                       \
-        vmnl_net_socket_stream_destroy(utest_fixture->server);                                               \
-        vmnl_net_socket_stream_destroy(utest_fixture->client);                                               \
+        vmnl_net_socket_stream_abort(utest_fixture->server);                                                 \
+        vmnl_net_socket_stream_abort(utest_fixture->client);                                                 \
         vmnl_net_socket_listener_destroy(utest_fixture->listener);                                           \
         vmnl_net_context_destroy(utest_fixture->context);                                                    \
     }
