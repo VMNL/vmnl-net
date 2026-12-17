@@ -129,7 +129,7 @@ UTEST(vmnl_net_error_as_string, returns_econnaborted_message)
 
 UTEST(vmnl_net_error_as_string, returns_etimedout_message)
 {
-    EXPECT_STREQ(vmnl_net_error_as_string(VMNL_NET_ETIMEDOUT), "Connection timed out");
+    EXPECT_STREQ(vmnl_net_error_as_string(VMNL_NET_ETIMEDOUT), "Timed out");
 }
 
 UTEST(vmnl_net_error_as_string, returns_epipe_message)
