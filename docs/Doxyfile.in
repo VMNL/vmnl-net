@@ -7,6 +7,7 @@ FILE_PATTERNS           = *.h *.md *.dox
 RECURSIVE               = YES
 EXCLUDE                 = docs/decisions
 EXAMPLE_PATH            = examples
+LAYOUT_FILE             = docs/DoxygenLayout.xml
 USE_MDFILE_AS_MAINPAGE  = README.md
 MARKDOWN_ID_STYLE       = GITHUB
 STRIP_FROM_PATH         = . include
