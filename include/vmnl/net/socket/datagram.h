@@ -241,6 +241,7 @@ VMNL_NET_API bool vmnl_net_socket_datagram_bind(VmnlNetSocketDatagram *netsock, 
  * - #VMNL_NET_EADDRNOTAVAIL: \p address is a wildcard like 0.0.0.0 on Windows, or its port is 0 on macOS.
  * - #VMNL_NET_ECONNREFUSED: a datagram sent earlier found no receiver, on macOS, which connects the socket anyway.
  * - #VMNL_NET_ENETUNREACH or #VMNL_NET_EHOSTUNREACH: no route reaches \p address.
+ * - #VMNL_NET_EINVAL: a link-local \p address has a scope naming no interface, on macOS.
  * - #VMNL_NET_ENETDOWN: the local interface is down on macOS, or the network subsystem failed on Windows.
  * - Any other translated system error.
  * \return true on success, false otherwise.

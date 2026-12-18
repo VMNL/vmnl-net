@@ -84,7 +84,7 @@ UTEST(vmnl_net_socket_datagram_connect, fails_with_unknown_interface)
     ASSERT_TRUE(vmnl_net_address_make("fe80::1", 9, &address, NULL));
     address.scope = 999999;
     EXPECT_FALSE(vmnl_net_socket_datagram_connect(netsock, &address, &error));
-    EXPECT_TRUE(error == VMNL_NET_EINVAL || error == VMNL_NET_ENETUNREACH);
+    EXPECT_EQ(error, (CURRENT_SYSTEM == SYSTEM_MACOS) ? VMNL_NET_EINVAL : VMNL_NET_ENETUNREACH);
     vmnl_net_socket_datagram_destroy(netsock);
     vmnl_net_context_destroy(context);
 }
