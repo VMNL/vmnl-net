@@ -131,7 +131,6 @@ UTEST_I(vmnl_net_socket_stream_send_views, fails_after_refused_connection_was_gi
 
 UTEST_I(vmnl_net_socket_stream_send_views, fails_after_failed_connection_to_wildcard, NTYPES)
 {
-    VmnlNetError failure = UINT32_MAX;
     VmnlNetError error = UINT32_MAX;
     VmnlNetSocketListener *closed = create_listener(utest_fixture->type);
     VmnlNetSocketStream *netsock = create_stream(utest_fixture->type);
@@ -143,9 +142,9 @@ UTEST_I(vmnl_net_socket_stream_send_views, fails_after_failed_connection_to_wild
     vmnl_net_socket_listener_destroy(closed);
     ASSERT_TRUE(vmnl_net_address_make(utest_fixture->type->wildcard, address.port, &address, NULL));
     ASSERT_TRUE(vmnl_net_socket_stream_connect(netsock, &address, NULL));
-    ASSERT_EQ(vmnl_net_socket_stream_wait_for(netsock, VMNL_NET_SOCKET_STREAM_CONNECTED, REFUSAL_TIMEOUT, &failure), (VmnlNetSocketEvents) 0);
+    ASSERT_EQ(vmnl_net_socket_stream_wait_for(netsock, VMNL_NET_SOCKET_STREAM_CONNECTED, REFUSAL_TIMEOUT, NULL), (VmnlNetSocketEvents) 0);
     EXPECT_EQ(vmnl_net_socket_stream_send_views(netsock, &(VmnlNetBufferView) {.data = (uint8_t *) "hi", .size = 2}, 1, &error), (size_t) 0);
-    EXPECT_EQ(error, (CURRENT_SYSTEM == SYSTEM_WINDOWS) ? failure : VMNL_NET_EPIPE);
+    EXPECT_EQ(error, (CURRENT_SYSTEM == SYSTEM_WINDOWS) ? VMNL_NET_EADDRNOTAVAIL : VMNL_NET_EPIPE);
     vmnl_net_socket_stream_destroy(netsock);
 }
 
