@@ -1,5 +1,6 @@
 @INCLUDE                = @PROJECT_BINARY_DIR@/Doxyfile
 INPUT                   = include/vmnl
+LAYOUT_FILE             =
 USE_MDFILE_AS_MAINPAGE  =
 ENABLED_SECTIONS        = MAN
 GENERATE_HTML           = NO
