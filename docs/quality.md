@@ -25,7 +25,7 @@ Each job runs a preset of [build.md](build.md), so a failure can be reproduced l
 | --- | --- | --- |
 | `ci.yml` | Pull requests, pushes to `main`, manual runs | Runs the tools above |
 | `conventions.yml` | Pull requests, when opened, edited or updated | Checks the title and the commit messages |
-| `documentation.yml` | Pull requests, pushes to `main`, manual runs | Generates the reference, and deploys it to GitHub Pages from `main` only |
+| `documentation.yml` | Pull requests, pushes to `main`, manual runs | Generates the reference and the man pages, and deploys the reference to GitHub Pages from `main` only |
 | `release.yml` | Tags starting with `v` | Builds and publishes a release |
 
 ### CI
