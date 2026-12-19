@@ -200,7 +200,7 @@ VMNL_NET_API bool vmnl_net_buffer_shrink(VmnlNetBuffer *buffer, size_t capacity,
  * \param error Error code of the call, nullable:
  * - #VMNL_NET_EINVAL: \p views is too small to describe \p nbytes.
  * - #VMNL_NET_ENOBUFS: \p buffer is flat or ring, and lacks \p nbytes of free space.
- * - #VMNL_NET_ENOMEM: memory allocation failure, or \p nbytes too large to ever fit.
+ * - #VMNL_NET_ENOMEM: memory allocation failure, or \p nbytes too large to ever fit a dynamic or chunked buffer.
  * \return true on success, false otherwise.
  * \attention The return value **MUST** be checked, as \p views describes nothing after a failure.
  */

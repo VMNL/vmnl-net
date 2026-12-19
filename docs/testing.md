@@ -3,6 +3,8 @@
 ## Tests
 
 Tests use [utest.h](https://github.com/sheredom/utest.h), fetched by CMake.
+A few stream tests keep a connection in progress by connecting to 192.0.2.1, an address of the documentation that no host owns.
+They fail on a host without a route to it, or on a network that answers for it, as the connection then fails at once.
 
 ### Files
 

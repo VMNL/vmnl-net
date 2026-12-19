@@ -65,7 +65,7 @@
  * |------|-------|-------|---------|
  * | The peer's address while the connection is in progress | Fails with #VMNL_NET_ENOTCONN | Fails with #VMNL_NET_ENOTCONN | Given |
  * | A connection to a closed port of the host itself | Refused at once, or connected to itself when the system picks this port for the socket | Refused at once | Refused after about 2 seconds, as Windows sends the request again, or connected to itself when the system picks this port for the socket |
- * | A connection to a wildcard address | Reaches the host itself | Reaches the host itself | Fails with #VMNL_NET_EADDRNOTAVAIL, or at times #VMNL_NET_ENOTCONN |
+ * | A connection to a wildcard address | Reaches the host itself | Reaches the host itself | Fails with #VMNL_NET_EADDRNOTAVAIL, which the wait for #VMNL_NET_SOCKET_STREAM_CONNECTED gives at times as #VMNL_NET_ENOTCONN |
  * | A connect after a failed connection | Gives the failed connection's error while no call gave it yet, fails once more, then starts a new connection | Fails, with an error that changes with the version | Starts a new connection |
  * | A wait for #VMNL_NET_SOCKET_STREAM_CONNECTED after the peer reset the completed connection | Fails with #VMNL_NET_ECONNRESET | Fails with #VMNL_NET_ECONNRESET | Gives #VMNL_NET_SOCKET_STREAM_CONNECTED, then the reset at the next call |
  * | A wait for #VMNL_NET_SOCKET_READABLE or #VMNL_NET_SOCKET_WRITABLE on a socket never connected | Ready at once | Waits the whole timeout | Waits the whole timeout |
@@ -322,7 +322,7 @@ VMNL_NET_API size_t vmnl_net_socket_stream_send(VmnlNetSocketStream *netsock, Vm
  * - #VMNL_NET_ENETRESET: keep-alive detected a failure, on Windows.
  * - #VMNL_NET_ENETUNREACH or #VMNL_NET_EHOSTUNREACH: no route reaches the peer, on macOS.
  * - #VMNL_NET_ENETDOWN: the local interface is down on macOS, or the network subsystem failed on Windows.
- * - #VMNL_NET_EADDRNOTAVAIL: the local address is no longer available, on macOS.
+ * - #VMNL_NET_EADDRNOTAVAIL: the local address is no longer available on macOS, or the connection to a wildcard address failed on Windows.
  * - #VMNL_NET_ENOBUFS or #VMNL_NET_ENOMEM: the system lacks memory.
  * - #VMNL_NET_EINVAL: \p nviews is 0 or more than #VMNL_NET_SOCKET_MAX_VIEWS.
  * - Any other translated system error.
@@ -357,6 +357,7 @@ VMNL_NET_API size_t vmnl_net_socket_stream_receive(VmnlNetSocketStream *netsock,
  * - #VMNL_NET_EAGAIN: no byte is waiting, or the connection has not completed yet.
  * - #VMNL_NET_ENOTCONN: \p netsock was never connected on POSIX, or keep-alive dropped the connection earlier on Windows.
  * - #VMNL_NET_ECONNREFUSED: the connection failed, once on POSIX while no call gave its error yet, and at each call on Windows.
+ * - #VMNL_NET_EADDRNOTAVAIL: the connection to a wildcard address failed, at each call on Windows.
  * - #VMNL_NET_ECONNRESET: the peer reset the connection, once on POSIX, and at each call on Windows.
  * - #VMNL_NET_ETIMEDOUT: the connection timed out.
  * - #VMNL_NET_ECONNABORTED: the connection failed, like on a timeout, on Windows.
