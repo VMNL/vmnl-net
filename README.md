@@ -171,7 +171,7 @@ Each version keeps its target month, and gets its release date once it is implem
 | --- | --- | --- | --- |
 | `0.1.0` | Build system, CI and packaging; core: library context, error codes and custom allocator | October 2026 | October 4, 2026 |
 | `0.2.0` | Dynamic and ring byte buffers; monotonic clock and application-driven timers | November 2026 | October 11, 2026 |
-| `0.3.0` | Flat and chunked buffers, reworked buffer API and timers; non-blocking socket wrapper over Winsock2 and BSD sockets, TCP and UDP sockets | December 2026 | December 18, 2026 |
+| `0.3.0` | Flat and chunked buffers, reworked buffer API and timers; non-blocking socket wrapper over Winsock2 and BSD sockets, TCP and UDP sockets | December 2026 | December 19, 2026 |
 | `0.4.0` | Serialization: bit packing, fixed-size and variable-length integers, with bounds checking | January 2027 |  |
 | `0.5.0` | Reliable UDP: connections, sequenced unreliable channels, ordered reliable channels with acknowledgments and retransmission, round-trip time and packet loss statistics | March 2027 |  |
 | `0.6.0` | Polling for many sockets with WSAPoll, kqueue or epoll and DNS resolution to IPv4 and IPv6; the last `0.6.x` is the beta | April 2027 |  |
